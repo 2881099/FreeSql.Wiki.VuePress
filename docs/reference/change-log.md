@@ -2,10 +2,21 @@
 
 大约每月一次版本号，暂时以修复 bug 为主
 
-## 待发布
+### 3.5.312
 
-- 增加 `SqlExt.InternalRawSql<T>(string)`，可在表达式中直接写入原生 SQL；使用时请确保 SQL 来源可信，并自行承担 SQL 注入风险。
-- 修复 PostgreSQL CodeFirst 创建自定义 schema 时未引用 schema 名称的问题；现在会按 PostgreSQL 标识符规则生成 `CREATE SCHEMA` 语句。#2285
+- 添加 IoTDB 数据库提供程序，支持 ADO、CodeFirst、DbFirst 及增删改查；#2307
+- 添加 SonnetDB 数据库提供程序，支持 ADO、CodeFirst、DbFirst、CRUD、表达式及类型处理；#2234
+- 完善 SonnetDB 5.0 正式包和远程消费者兼容性，修复 DbFirst、时间参数及视图元数据处理；#2291
+- 添加 `SqlExt.InternalRawSql<T>`；#2284
+- 修复 PostgreSQL CodeFirst 生成带 schema 的 DDL 时未正确引用 schema；#2286
+- 修复 PostgreSQL `InsertOrUpdate` 在自增列不属于主键时强制写入自增列；#2289
+- 修复 `WithTempQuery` 后 `ToDictionary/ToDictionaryAsync` 无法正常执行；#2298
+- 修复比较表达式中的浮点常量（如 `2.0f`）被自动转换为整数；#2300
+- 修复列 `DbType` 大写转换受当前区域性影响的问题；#2205
+- 修复表名、列名转换在特定区域性下的大小写异常；#2304
+- 修复 `DbFirst`、`CodeFirst` 映射列类型时受当前区域性影响的问题；#2309
+- 修复 `DateDiff` 日期部分转换受当前区域性影响的问题；#2311
+- 修复 `ObjectPool` 的 `Policy` 为空时退出回调抛出 `NullReferenceException`；#2306
 
 ## v3.5.311
 
