@@ -1,6 +1,6 @@
 # Aop ✨
 
-FreeSql AOP introduces existing features and will continue to enhance them based on user needs in the future.
+FreeSql exposes AOP events for auditing SQL, configuring entity mappings, and intercepting reads and expression translation.
 
 ## Audit Commands (How to Monitor SQL?)
 
@@ -77,8 +77,9 @@ The `fsql.Aop.SyncStructureBefore` and `fsql.Aop.SyncStructureAfter` events will
 
 ### Unified Configuration Architecture
 
+To apply a schema name to all mapped tables, set the mapping priority on `FreeSqlBuilder` before registering the `ConfigEntity` handler.
+
 ```csharp
-// Set FreeSqlBuilder AOP priority in advance
 // UseMappingPriority(MappingPriorityType.Attribute, MappingPriorityType.FluentApi, MappingPriorityType.Aop)
 
 fsql.Aop.ConfigEntity += (s, e) => {
@@ -112,6 +113,34 @@ fsql1.Aop.ConfigEntityProperty += (s, e) =>
     }
 };
 ```
+
+### Mapping a Lookup Table
+
+Combine [global filters](filters.md) with AOP to map an entity to a filtered subset of a lookup table. In this example, `Param001` maps to `SysParam`. Its properties read from `Value2` and `Value3`, and the global filter selects rows where `Value` is `"001"`.
+
+```csharp
+[MapTable(typeof(SysParam), nameof(SysParam.Value), "001")]
+class Param001
+{
+    [Column(Name = "Value2")]
+    public string Name { get; set; }
+    [Column(Name = "Value3")]
+    public int Age { get; set; }
+}
+fsql.Select<Param001>().ToList();
+// SELECT Value2, Value3 FROM SysParam WHERE Value = '001'
+
+public class SysParam
+{
+    public int Id { get; set; }
+    public string Value { get; set; }
+    public string Value2 { get; set; }
+    public string Value3 { get; set; }
+    // ...
+}
+```
+
+See [FreeSql issue #1997](https://github.com/dotnetcore/FreeSql/issues/1997) for the `MapTableAttribute` and filter implementation.
 
 ### Custom Entity Attributes
 

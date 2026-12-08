@@ -1,7 +1,3 @@
-Here is the translated document:
-
----
-
 # Cascade Delete
 
 The following content heavily relies on the correct configuration of [Navigation Properties](navigate-attribute.md), so please ensure you understand that first before proceeding!

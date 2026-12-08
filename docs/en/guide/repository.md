@@ -64,7 +64,7 @@ public SongsController(IBaseRepository<Song> songRepository)
 
 ```csharp
 // First, refer to the entry documentation to inject IFreeSql
-services.AddFreeRepository(typeof(SongRepository).Assembly); // No need to pass the second parameter if no inherited repositories
+services.AddFreeRepository(typeof(SongRepository).Assembly); // Omit the assembly if you have no custom repositories to scan.
 
 // Use inherited repositories
 public SongsController(SongRepository repo1, TopicRepository repo2)
@@ -216,7 +216,7 @@ Please refer to the document [《Cascade Save》](cascade-saving.md)
 | Delete                                              | int            | Lambda                 | Delete data based on lambda conditions                                                                                         |
 | Delete                                              | int            | TEntity                | Delete data                                                                                                                    |
 | Delete                                              | int            | IEnumerable\<TEntity\> | Batch delete data                                                                                                              |
-| [DeleteCascadeByDatabase](cascade-delete.md)        | List\<object\> | Lambda                 | Recursively delete data by navigation properties                                                                               |
+| [DeleteCascadeByDatabase](cascade-delete.md#cascade-delete-based-on-database) | List\<object\> | Lambda | Recursively delete data by navigation properties |
 | Insert                                              | -              | TEntity                | Insert data, if the entity has auto-increment columns, the auto-increment value will be filled into the entity after insertion |
 | Insert                                              | -              | IEnumerable\<TEntity\> | Batch insert data                                                                                                              |
 | Update                                              | -              | TEntity                | Update data                                                                                                                    |

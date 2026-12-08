@@ -57,6 +57,8 @@ using (var uowManager = new UnitOfWorkManager(fsql))
 
 This example uses ASP.NET Core on .NET 6 or later. For an older .NET Framework project, see the [synchronous transaction example](unitofwork-manager.md#older-net-framework-example).
 
+See the [setup for `TransactionalAttribute`](unitofwork-manager.md#step-2-introduce-dynamic-proxy-library) for the attribute used in this example.
+
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 Func<IServiceProvider, IFreeSql> fsqlFactory = r =>
@@ -117,7 +119,7 @@ public class SongService
 }
 ```
 
-For more details, refer to the document: - [AOP Feature Tag Implementation for Cross-Method Transactions](unitofwork-manager.md)
+For transaction propagation across methods, see [UnitOfWork Manager](unitofwork-manager.md).
 
 ## 3. Same-Thread Transactions
 
@@ -163,4 +165,36 @@ The `for update` syntax is common in Oracle/PostgreSQL/MySQL. We have provided s
 
 ```sql
 SELECT ... FROM [User] a With(UpdLock, RowLock, NoWait)
+```
+
+## 5. External Transactions
+
+Pass an existing `DbTransaction` to `fsql.CreateUnitOfWork(tran)` to share it with FreeSql. The repositories and `Orm` obtained from that unit of work use the supplied transaction. `uow.Commit()` only triggers FreeSql events. The caller commits the database transaction with `tran.Commit()`.
+
+```csharp
+using (var conn = new SqlConnection("..."))
+{
+    conn.Open();
+    using (var tran = conn.BeginTransaction())
+    {
+        // 1. Run ADO.NET or Dapper operations in the transaction.
+        // command.Transaction = tran;
+        // command.ExecuteNonQuery();
+
+        // 2. Wrap the existing transaction in a FreeSql unit of work.
+        using (var uow = fsql.CreateUnitOfWork(tran))
+        {
+            var repo = uow.GetRepository<MyEntity>();
+            repo.Insert(new MyEntity { Name = "FreeSql Insert" });
+
+            // You can also call the ORM directly through the unit of work.
+            uow.Orm.Insert(new MyEntity { Name = "Direct Orm Insert" }).ExecuteAffrows();
+
+            uow.Commit();
+        }
+
+        // 3. Commit the database transaction.
+        tran.Commit();
+    }
+}
 ```

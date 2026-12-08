@@ -2,13 +2,17 @@
 home: true
 heroImage: /logo.png
 heroText: 🦄 FreeSql
-tagline: A simple yet powerful Object-Relational Mapping (O/RM) component, supporting .NET Core 2.1+, .NET Framework 4.0+✨
+tagline: An object-relational mapper (ORM) for .NET Core 2.1+, .NET Framework 4.0+, and Xamarin, with support for Native AOT.
 
 actions:
-  - text: Try IT →
+  - text: Read the documentation
     icon: lightbulb
     link: guide/
     type: primary
+
+  - text: Video tutorial (Chinese)
+    link: https://www.bilibili.com/video/BV18p4y1d7iC/
+    type: default
 
 features:
   - title: Getting Started
@@ -19,7 +23,7 @@ features:
     details: MIT open-source, zero dependencies
 
   - title: Databases
-    details: Supports 15 common databases
+    details: Supports 28 databases
     link: guide/
 
   - title: Querying

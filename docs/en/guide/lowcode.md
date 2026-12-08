@@ -106,7 +106,9 @@ ctx.SelectNoTracking("User")
 //[{id:1, UserExt:{} },..]
 ```
 
-The `ctx` object depends on the JSON configuration as follows:
+The `ctx` object uses the JSON configuration below.
+
+> To load a table descriptor from the database, call `ctx.LoadSchemaFromDatabase("User")`. The generated descriptor may be incomplete.
 
 ```json
 [

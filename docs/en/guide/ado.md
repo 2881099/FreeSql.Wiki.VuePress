@@ -38,9 +38,9 @@ All parameters for `Ado` can accept anonymous objects or dictionaries:
  new Dictionary<string, object> { ["id"] = 1, ["name"] = "xx" }
 ```
 
-Regarding **parameter prefixes**:
+## Parameter Prefixes
 
-- `odbc` uses **?** and does not have a specific identifier, so `freesql` disables `odbc` parameterization.
+ODBC uses positional `?` placeholders. FreeSql disables its named-parameter binding for ODBC.
 
 | Type           | Prefix Symbol |
 | -------------- | ------------- |
@@ -49,9 +49,9 @@ Regarding **parameter prefixes**:
 | mysqlconnector | **@**         |
 | Others         | **@**         |
 
-IN parameterization queries:
+To pass a list as a parameter in an `IN` query:
 
-> Currently, only `Array` and `IList` types are supported for binding
+> List binding supports `Array` and `IList`.
 
 ```csharp
 var ids = new int[] { 1, 2, 3 };

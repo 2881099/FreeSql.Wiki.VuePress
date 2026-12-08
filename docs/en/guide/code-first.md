@@ -47,14 +47,14 @@ Warning: Incomplete mapping between entity class properties and database table f
 Automatically synchronize entity structures to the database. The program checks if the entity tables exist during runtime and then performs migration to create or modify them.
 
 ```csharp
-fsql.CodeFirst.IsAutoSyncDataStructure = true;
+fsql.CodeFirst.IsAutoSyncStructure = true;
 ```
 
-> This feature is enabled by default. Please modify this setting after deploying to the production environment.
+> Automatic schema synchronization is disabled by default. Enable it explicitly for development.
 
 > Although the [automatic synchronization of entity structures] feature is very useful during development, it can clutter the database with unnecessary fields. Try to control changes in entity or property names to minimize this issue.
 
-- Note: Table structures are automatically generated only when CURD operations are performed on the table. For migrating table structures during system runtime, use the **SyncStructure** method.
+- FreeSql checks the table schema when a CRUD operation uses the table. To synchronize the schema explicitly, call `SyncStructure`.
 - `FreeSql` does not create the database for you; you need to create the database manually. **If you are using `MySql`, `Sql Server`, or `PostgreSQL`, and need to automatically create databases, refer to this code and copy it yourself: [FreeSqlExtension.cs](https://github.com/luoyunchong/lin-cms-dotnetcore/blob/master/src/LinCms.Infrastructure/FreeSql/FreeSqlExtension.cs)**
 
 ### Disabling Migration

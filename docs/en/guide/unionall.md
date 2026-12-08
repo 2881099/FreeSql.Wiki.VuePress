@@ -84,7 +84,7 @@ Note: The above SQL may result in an error because both `User` and `UserGroup` h
 
 ## WithParameters Sharing
 
-After enabling parameterized query functionality, use `WithParameters` to share parameters, avoiding duplicate parameter names:
+With query parameterization enabled, pass the same parameter list to `WithParameters` on each branch to avoid duplicate parameter names.
 
 ```csharp
 var dbpars = new List<DbParameter>();
@@ -107,11 +107,11 @@ var sql = fsql.Select<User>()
 ```sql
 SELECT a."Id", a."GroupId", a."Username"
 FROM ( SELECT a."Id", a."GroupId", a."Username"
-    FROM "User1" a
+    FROM "User" a
     WHERE (a."Id" = @exp_0)
     UNION ALL
     SELECT a."Id", a."GroupId", a."Username"
-    FROM "User1" a
+    FROM "User" a
     WHERE (a."Id" = @exp_1) ) a
 WHERE ((a."Id" = 1 OR a."Id" = 2))
 ```

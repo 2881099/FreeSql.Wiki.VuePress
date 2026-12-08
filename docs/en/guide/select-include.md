@@ -80,6 +80,20 @@ To return partial fields of the child collection:
 fsql.Select<Tag>().IncludeMany(a => a.TestManys.Select(b => new TestMany { Title = b.Title ... }));
 ```
 
+Use `IncludeByPropertyName` when the navigation path is specified by name at runtime.
+
+```csharp
+// v3.2.605+
+fsql.Select<Region>()
+    .IncludeByPropertyName("Parent.Parent.Parent")
+    .IncludeByPropertyName("TestManys")
+
+    .IncludeByPropertyName("Childs", then => then
+        .IncludeByPropertyName("Parent.Parent")
+        .IncludeByPropertyName("Parent.Childs"))
+    .ToList();
+```
+
 ## 5. IncludeMany Extensions
 
 When the main data is already in memory, how to load child data? We have added the `List<T>` extension method, as shown below:

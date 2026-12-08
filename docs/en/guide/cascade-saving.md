@@ -1,7 +1,3 @@
-Here is the translated document:
-
----
-
 # Cascade Save
 
 The following content heavily relies on the correct configuration of [Navigation Properties](navigate-attribute.md), so please ensure you understand that first before proceeding!
@@ -49,7 +45,7 @@ repo.DbContextOptions.EnableCascadeSave = true;
 
 1. **OneToOne Cascade Saving**
 
-   > Supported from v3.2.606+, and also supports [Cascade Delete](cascade-delete.md) functionality.
+   > Supported in v3.2.606 and later, along with [cascading deletion](delete.md#_6-cascading-deletion).
 
 2. **OneToMany**: Appending or updating child records without deleting existing child records
 
@@ -109,7 +105,7 @@ public void TestOneToManyParent()
         }
     };
     repo.Insert(cts);
-    //执行创建表，和插入数据：
+    // SQL generated to create the table and insert the data:
     //INSERT INTO "Cagetory"("Id", "Name", "ParentId") VALUES('5d90afcb-ed57-f6f4-0082-cb6b78eaaf9f', 'Category1', '00000000-0000-0000-0000-000000000000'), ('5d90afcb-ed57-f6f4-0082-cb6c5b531b3e', 'Category2', '00000000-0000-0000-0000-000000000000')
     //INSERT INTO "Cagetory"("Id", "Name", "ParentId") VALUES('5d90afcb-ed57-f6f4-0082-cb6d0c1c5f1a', 'Category1_1', '5d90afcb-ed57-f6f4-0082-cb6b78eaaf9f'), ('5d90afcb-ed57-f6f4-0082-cb6e74bd8eef', 'Category1_2', '5d90afcb-ed57-f6f4-0082-cb6b78eaaf9f'), ('5d90afcb-ed57-f6f4-0082-cb6f6267cc5f', 'Category1_3', '5d90afcb-ed57-f6f4-0082-cb6b78eaaf9f'), ('5d90afcb-ed57-f6f4-0082-cb7057c41d46', 'Category2_1', '5d90afcb-ed57-f6f4-0082-cb6c5b531b3e'), ('5d90afcb-ed57-f6f4-0082-cb7156e0375e', 'Category2_2', '5d90afcb-ed57-f6f4-0082-cb6c5b531b3e')
     cts[0].Name = "Category11";
@@ -121,7 +117,7 @@ public void TestOneToManyParent()
     //WHEN '5d90afcb-ed57-f6f4-0082-cb6b78eaaf9f' THEN 'Category11'
     //WHEN '5d90afcb-ed57-f6f4-0082-cb6c5b531b3e' THEN 'Category22' END
     //WHERE ("Id" IN ('5d90afcb-ed57-f6f4-0082-cb6b78eaaf9f','5d90afcb-ed57-f6f4-0082-cb6c5b531b3e'))
-    //Childs.Clear 后没有执行删除子集合操作，说明没有做完整的对比
+    // Childs.Clear() leaves the existing child records in place because this update does not compare the full collection.
     cts[0].Name = "Category111";
     cts[0].Childs.Clear();
     cts[0].Childs.Add(new Cagetory { Name = "Category1_33" });

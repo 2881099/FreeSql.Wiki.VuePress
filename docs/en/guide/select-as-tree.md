@@ -84,7 +84,7 @@ Assert.Equal("110101", t1[0].Childs[0].Childs[1].Code);
 
 ## 2. `AsTreeCte` Recursive Deletion
 
-For MySQL, ensure to add `Allow User Variables=True` to the connection string to avoid `MySqlException Parameter '@cte ids' must be defined`.
+For MySQL, ensure to add `Allow User Variables=True` to the connection string to avoid `MySqlException Parameter '@cte_ids' must be defined`.
 
 Recursive deletion of tree nodes:
 
@@ -93,7 +93,7 @@ fsql.Select<Area>()
     .Where(a => a.Name == "中国")
     .AsTreeCte()
     .ToDelete()
-    .ExecuteAffrows(); // Deletes all records under 中国
+    .ExecuteAffrows(); // Deletes the China subtree.
 ```
 
 For soft deletion:
@@ -104,7 +104,7 @@ fsql.Select<Area>()
     .AsTreeCte()
     .ToUpdate()
     .Set(a => a.IsDeleted, true)
-    .ExecuteAffrows(); // Soft deletes all records under 中国
+    .ExecuteAffrows(); // Soft-deletes the China subtree.
 ```
 
 ## 3. `AsTreeCte` Recursive Querying
@@ -113,10 +113,12 @@ fsql.Select<Area>()
 
 | Parameter                  | Description                                                                   |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| (Optional) `pathSelector`  | Path content selection; e.g., 中国 -> 北京 -> 东城区                          |
-| (Optional) `up`            | false (default): Query from parent to child; true: Query from child to parent |
-| (Optional) `pathSeparator` | Separator for `pathSelector`, default: ->                                     |
+| (Optional) `pathSelector`  | Selects the value for each step in the path, for example China -> Beijing -> Dongcheng District.                          |
+| (Optional) `up`            | Use `false` (default) to traverse from parent to child or `true` to traverse from child to parent. |
+| (Optional) `pathSeparator` | Separates path steps. Defaults to ` -> `.                                     |
 | (Optional) `level`         | Set recursion level                                                           |
+
+> Tested databases include MySQL 8.0, SQL Server, PostgreSQL, Oracle, SQLite, Firebird, DuckDB, Dameng, KingbaseES, GBase, and HighGo.
 
 ### Examples
 
@@ -125,7 +127,7 @@ fsql.Select<Area>()
 ```csharp
 var t2 = fsql.Select<Area>()
     .Where(a => a.Name == "中国")
-    .AsTreeCte() // Queries all records under 中国
+    .AsTreeCte() // Queries the China subtree.
     .OrderBy(a => a.Code)
     .ToTreeList(); // Optional, can use ToList (see Example 2)
 Assert.Single(t2);
@@ -135,6 +137,25 @@ Assert.Equal("110000", t2[0].Childs[0].Code);
 Assert.Equal(2, t2[0].Childs[0].Childs.Count);
 Assert.Equal("110100", t2[0].Childs[0].Childs[0].Code);
 Assert.Equal("110101", t2[0].Childs[0].Childs[1].Code);
+```
+
+```sql
+WITH "as_tree_cte"
+as
+(
+SELECT 0 as cte_level, a."Code", a."Name", a."ParentCode"
+FROM "Area" a
+WHERE (a."Name" = '中国')
+
+union all
+
+SELECT wct1.cte_level + 1 as cte_level, wct2."Code", wct2."Name", wct2."ParentCode"
+FROM "as_tree_cte" wct1
+INNER JOIN "Area" wct2 ON wct2."ParentCode" = wct1."Code"
+)
+SELECT a."Code", a."Name", a."ParentCode"
+FROM "as_tree_cte" a
+ORDER BY a."Code"
 ```
 
 **Example 2: `AsTreeCte()` + `ToList`**
@@ -150,10 +171,12 @@ Assert.Equal("100000", t3[0].Code);
 Assert.Equal("110000", t3[1].Code);
 Assert.Equal("110100", t3[2].Code);
 Assert.Equal("110101", t3[3].Code);
-// Executed SQL is similar to Example 1
+// This executes the same SQL as Example 1.
 ```
 
 **Example 3: `AsTreeCte(pathSelector)` + `ToList`**
+
+Project `cte_level` and `cte_path` explicitly to return the recursion depth and path alongside each row.
 
 ```csharp
 var t4 = fsql.Select<Area>()
@@ -176,4 +199,21 @@ Assert.Equal("中国[100000] -> 北京[110000] -> 北京市[110100]", t4[2].path
 Assert.Equal("中国[100000] -> 北京[110000] -> 东城区[110101]", t4[3].path);
 ```
 
-> For more examples, please refer to the code comments.
+```sql
+WITH "as_tree_cte"
+as
+(
+SELECT 0 as cte_level, a."Name" || '[' || a."Code" || ']' as cte_path, a."Code", a."Name", a."ParentCode"
+FROM "Area" a
+WHERE (a."Name" = '中国')
+
+union all
+
+SELECT wct1.cte_level + 1 as cte_level, wct1.cte_path || ' -> ' || wct2."Name" || '[' || wct2."Code" || ']' as cte_path, wct2."Code", wct2."Name", wct2."ParentCode"
+FROM "as_tree_cte" wct1
+INNER JOIN "Area" wct2 ON wct2."ParentCode" = wct1."Code"
+)
+SELECT a."Code" as1, a."Name" as2, a."ParentCode" as5, a.cte_level as6, a.cte_path as7
+FROM "as_tree_cte" a
+ORDER BY a."Code"
+```

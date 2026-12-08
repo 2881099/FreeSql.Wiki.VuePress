@@ -52,6 +52,16 @@ export const enSidebarConfig = sidebar({
         "aggregateroot",
       ],
     },
+    {
+      text: "Database Providers",
+      collapsible: true,
+      children: [
+        "freesql-provider-custom",
+        "freesql-provider-postgresql",
+        "freesql-provider-firebird",
+        "freesql-provider-questdb",
+      ],
+    },
     "expression-function",
     "transaction",
     "filters",
@@ -63,6 +73,7 @@ export const enSidebarConfig = sidebar({
       children: ["code-first", "fluent-api", "type-mapping"],
     },
     "db-first",
+    "more",
     {
       text: "Advanced Features",
       collapsible: true,
@@ -76,4 +87,6 @@ export const enSidebarConfig = sidebar({
       ],
     },
   ],
+  "/en/reference/": ["api", "change-log", "faq", "awesome-freesql"],
+  "/en/extra/": ["aop-freesql-autofac", "freesql-cap"],
 });

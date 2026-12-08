@@ -8,7 +8,7 @@
 
 Although this may look like EF, there are key differences, primarily in how cascading boundaries are set. For example, we allow `OneToMany` to cascade recursively from the lower layer up, but only for queries, not for insert, update, or delete operations. The goal is to eliminate pain points from a mechanism perspective and make operations more controllable.
 
-**`AggregateRootRepository` is a new implementation of `IBaseRepository<T>`** that leverages the characteristics of aggregate roots to implement controllable cascading additions, updates, deletions, and queries (automatic `Include/IncludeMany` during queries).
+**`AggregateRootRepository` is an experimental implementation of `IBaseRepository<T>`.** It uses aggregate boundaries to control cascading inserts, updates, deletes, and queries. Queries use `Include` and `IncludeMany` automatically.
 
 ```csharp
 var repository = fsql.GetAggregateRootRepository<Order>();

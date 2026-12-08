@@ -100,6 +100,27 @@ fsql.Select<Topic, Category, CategoryType>()
 
 > Tip: `ISelect.ToSql` can be used with `WithSql`.
 
+## WithoutJoin
+
+Use `WithoutJoin` to omit selected joins in a multi-table query. In this example, `t2` refers to `Product`, the second entity type.
+
+```csharp
+fsql.Select<Order, Product, User>()
+    .InnerJoin((o, p, u) => o.UserId == u.Id)
+    .LeftJoin((o, p, u) => o.ProductId == p.Id)
+    .WithoutJoin(t2: !includeProductInfo)
+    .ToList((o, p, u) => new OrderDetailDto
+    {
+        OrderId = o.Id,
+        OrderNo = o.OrderNo,
+        Username = u.Username, // The query always joins User (T3).
+        ProductName = includeProductInfo ? p.Name : "N/A"
+    });
+
+// includeProductInfo = true: SQL joins Product.
+// includeProductInfo = false: SQL omits the Product join and ProductName is "N/A".
+```
+
 ## 4. Sub-table Exists
 
 ```csharp
@@ -161,7 +182,7 @@ fsql.Select<Topic>().ToList(a => new
 // FROM `Topic` a
 ```
 
-> Tip: Subquery `string.Join` + `ToList` is adapted for sqlserver/pgsql/oracle/mysql/sqlite/firebird/duckdb/kingbase/gbase/hangao [#405](https://github.com/dotnetcore/FreeSql/issues/405)
+> Tip: Subquery `string.Join` + `ToList` is adapted for SQL Server, PostgreSQL, Oracle, MySQL, SQLite, Firebird, DuckDB, Dameng, KingbaseES, GBase, and HighGo [#405](https://github.com/dotnetcore/FreeSql/issues/405)
 
 ## 8. Sub-table First/Count/Sum/Max/Min/Avg
 

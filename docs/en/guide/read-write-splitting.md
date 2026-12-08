@@ -1,18 +1,10 @@
 # Read-Write Splitting
 
-FreeSql supports database read-write splitting. This feature pertains to client-side read-write splitting behavior; how the database server itself is configured remains unchanged and unaffected by this feature. For convenience, when referring to **read-write splitting** below, it will mean the client-side functionality support.
+FreeSql can route database reads and writes on the client. Configure replication on your database servers before enabling client-side routing.
 
-The methods for read-write splitting vary among different databases. Once the read-write splitting feature is enabled on the database server, the implementation generally falls into the following categories:
+Common approaches to read-write splitting include an Nginx proxy, middleware such as MyCat, and client-side routing. FreeSql supports one primary database and multiple read replicas. It chooses a replica at random for reads by default.
 
-1. Nginx proxy, which is complex to configure and prone to errors;
-2. Middleware, such as MyCat;
-3. Client-side support;
-
-FreeSql implements the third option, supporting one **master database** and multiple **slave databases**, with the query strategy for **slave databases** being random.
-
-If a **slave database** fails, it will switch to other available **slave databases**. If all **slave databases** are unavailable, it will fall back to querying the **master database**.
-
-Failed **slave databases** are isolated and periodically checked for availability until they recover.
+If a replica fails, FreeSql isolates it and periodically checks whether it has recovered. Reads continue on other available replicas and fall back to the primary when all replicas are unavailable.
 
 ```csharp
 var connstr = "Data Source=127.0.0.1;Port=3306;User ID=root;Password=root;" +
@@ -20,12 +12,51 @@ var connstr = "Data Source=127.0.0.1;Port=3306;User ID=root;Password=root;" +
 
 static IFreeSql fsql = new FreeSql.FreeSqlBuilder()
     .UseConnectionString(FreeSql.DataType.MySql, connstr)
-    .UseSlave("connectionString1", "connectionString2") // Use slave databases, multiple supported
-    .Build(); // Be sure to define as Singleton
+    .UseSlave("connectionString1", "connectionString2") // Configure one or more read replicas.
+    .Build(); // Use a singleton IFreeSql instance.
 
-fsql.Select<T>().Where(a => a.Id == 1).ToOne(); // Read from **slave database** (default)
+fsql.Select<T>().Where(a => a.Id == 1).ToOne(); // Read from a replica by default.
 
-fsql.Select<T>().Master().WhereId(a => a.Id == 1).ToOne(); // Force read from **master database**
+fsql.Select<T>().Master().Where(a => a.Id == 1).ToOne(); // Force a read from the primary.
 
-fsql.Ado.Query<T>("/*master*/ select * from t where ..."); // Force read from **master database**
+fsql.Ado.Query<T>("/*master*/ select * from t where ..."); // Force a read from the primary.
+```
+
+## Read-Write Splitting with FreeSqlCloud
+
+[FreeSql.Cloud](sharding.md#db-sharding-freesql-cloud) can also route operations through `EntitySteering`. In this example, `db1` is the primary. The handler redirects `Select` calls targeting `db1` to a randomly selected entry from `AvailableDBKeys`. Write operations keep their selected database.
+
+```csharp
+public enum DbEnum { db1, db2, db3 }
+
+var fsql = new FreeSqlCloud();
+
+fsql.Register(DbEnum.db3, () => new FreeSqlBuilder()
+    .UseConnectionString(DataType.Sqlite, @"Data Source=:memory:;max pool size=1")
+    .UseAutoSyncStructure(true).Build());
+fsql.Register(DbEnum.db2, () => new FreeSqlBuilder()
+    .UseConnectionString(DataType.Sqlite, @"Data Source=:memory:;max pool size=2")
+    .UseAutoSyncStructure(true).Build());
+fsql.Register(DbEnum.db1, () => new FreeSqlBuilder()
+    .UseConnectionString(DataType.Sqlite, @"Data Source=:memory:;max pool size=3")
+    .UseAutoSyncStructure(true).Build());
+
+fsql.EntitySteering = (_, e) =>
+{
+    switch (e.MethodName)
+    {
+        case "Select":
+            if (e.DBKey == DbEnum.db1) // Route reads that target the primary.
+            {
+                var dbkeyIndex = new Random().Next(0, e.AvailableDBKeys.Length);
+                e.DBKey = e.AvailableDBKeys[dbkeyIndex]; // Redirect to an available database.
+            }
+            break;
+        case "Insert":
+        case "Update":
+        case "Delete":
+        case "InsertOrUpdate":
+            break;
+    }
+};
 ```

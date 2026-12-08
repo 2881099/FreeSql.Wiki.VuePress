@@ -22,7 +22,7 @@ Refer to the `BaseEntity.cs` source code (about 100 lines), copy it into your pr
 
 > `dotnet add package FreeSql.Provider.Sqlite`
 
-1. Define an entity type with an `int` primary key that is auto-incremented. When `BaseEntity<TKey>` is specified as `int/long`, it will assume the primary key is auto-incremented:
+1. Define an entity with an auto-incrementing `int` primary key. `BaseEntity` treats the primary key as auto-incrementing when `TKey` is `int` or `long`.
 
 ```csharp
 public class UserGroup : BaseEntity<UserGroup, int> {
@@ -50,7 +50,7 @@ public class User : BaseEntity<UserGroup, Guid> {
 }
 ```
 
-3. Define an entity type with multiple primary keys. You can override the field names in the static constructor:
+3. Define an entity with a composite primary key. You can override the column names in the static constructor.
 
 ```csharp
 public class User2 : BaseEntity<User2, Guid, int> {

@@ -156,7 +156,7 @@ fsql.Select<Song>().OrderBy(a => a.Id).ToChunk(100, done =>
     //done.IsBreak = true; v1.7.0 stop reading
 });
 
-//vNext
+// Stream batches asynchronously with ToChunkAsyncEnumerable.
 var asyncEnum = fsql.Select<Song>().OrderBy(a => a.Id).ToChunkAsyncEnumerable(100);
 await foreach (var items in asyncEnum)
 {
@@ -199,6 +199,7 @@ List<dynamic> t13 = fsql.Ado.Query<dynamic>("select * from song");
 | ToList\<T\>   | List\<T\>    | string field                                             | Executes SQL query and returns records of the specified field, received as a tuple or basic type (int, string, long). If no records are found, returns a list with Count equal to 0                        |
 | ToOne         | T1           |                                                          | Executes SQL query and returns the first record with all fields of T1 entity. If no records are found, returns null                                                                                        |
 | ToChunk       | \<empty\>    | int size, Action\<FetchCallbackArgs\<List\<T1\>\>\> done | Executes SQL query and returns data in chunks to reduce memory overhead. For example, reads 100,000 records, processing 100 at a time.                                                                     |
+| ToChunkAsyncEnumerable | IAsyncEnumerable\<List\<T1\>\> | int size | Streams batches of up to size records. |
 | Any           | bool         |                                                          | Executes SQL query to check if there are any records                                                                                                                                                       |
 | Sum           | T            | Lambda                                                   | Specifies a column to calculate the sum                                                                                                                                                                    |
 | Min           | T            | Lambda                                                   | Specifies a column to find the minimum value                                                                                                                                                               |

@@ -51,7 +51,7 @@ fsql.Select<Topic>()
 //FROM (select * from Topic where clicks > @val) a
 ```
 
-> Using WithSql multiple times is equivalent to UNION ALL queries.
+> Calling `WithSql` multiple times combines the queries with `UNION ALL`. Use the [parameter prefix](ado.md#parameter-prefixes) required by your database provider.
 
 > v3.2.666 [UnionAll Union Queries](unionall.md), [WithTempQuery + FromQuery Nested Queries](withtempquery.md)
 

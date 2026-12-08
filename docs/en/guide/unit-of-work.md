@@ -23,6 +23,38 @@ using (var uow = fsql.CreateUnitOfWork())
 
 Dependency Injection (Reference): [Implementing Various Transaction Propagation with TransactionalAttribute + UnitOfWorkManager in ASP.NET Core](unitofwork-manager.md)
 
+## External Transactions
+
+Pass an existing `DbTransaction` to `fsql.CreateUnitOfWork(tran)` to share it with FreeSql. The repositories and `Orm` obtained from that unit of work use the supplied transaction. `uow.Commit()` only triggers FreeSql events. The caller commits the database transaction with `tran.Commit()`.
+
+```csharp
+using (var conn = new SqlConnection("..."))
+{
+    conn.Open();
+    using (var tran = conn.BeginTransaction())
+    {
+        // 1. Run ADO.NET or Dapper operations in the transaction.
+        // command.Transaction = tran;
+        // command.ExecuteNonQuery();
+
+        // 2. Wrap the existing transaction in a FreeSql unit of work.
+        using (var uow = fsql.CreateUnitOfWork(tran))
+        {
+            var repo = uow.GetRepository<MyEntity>();
+            repo.Insert(new MyEntity { Name = "FreeSql Insert" });
+
+            // You can also call the ORM directly through the unit of work.
+            uow.Orm.Insert(new MyEntity { Name = "Direct Orm Insert" }).ExecuteAffrows();
+
+            uow.Commit();
+        }
+
+        // 3. Commit the database transaction.
+        tran.Commit();
+    }
+}
+```
+
 ## Interface Definition
 
 The `uow.GetOrBeginTransaction()` method can retrieve the transaction object.

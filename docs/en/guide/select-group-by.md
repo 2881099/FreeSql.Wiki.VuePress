@@ -15,6 +15,8 @@ class Topic
 
 ## 1. Single Table Grouping
 
+> Since v3.5.108, `GroupBySelf` returns `ISelect`, while `GroupBy` returns `ISelectGrouping`.
+
 ```csharp
 var list = fsql.Select<Topic>()
     .GroupBy(a => new { tt2 = a.Title.Substring(0, 2), mod4 = a.Id % 4 })
@@ -229,10 +231,32 @@ var list = fsql.Select<Topic>()
     .ToList(g => new { g.Key.Area.Name });
 ```
 
+## 6. Dynamic Grouping
+
+Use request options to choose the grouping keys. Keys that are disabled use a constant `null` value.
+
+```csharp
+.GroupBy(x => new
+{
+    Field1 = req.query1 == 1 ? x.XID : null,
+    Field2 = req.query2 == 1 ? x.GID : null,
+    Field3 = req.query3 == 1 ? x.LXX : null,
+    Field4 = req.query4 == 1 ? x.DXX : null
+})
+.ToList(x => new Dto
+{
+    Field1 = x.Key.Field1,
+    Field2 = x.Key.Field2,
+    Field3 = x.Key.Field3,
+    Field4 = x.Key.Field4,
+    Total = (int)x.Sum(x.Value.Amount)
+});
+```
+
 ## API
 
 | Method           | Return Type | Parameters    | Description                                                                                                                                                                                                   |
-| ---------------- | ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| ---------------- | ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ToSql            | string      |               | Returns the SQL query that will be executed                                                                                                                                                                   |
 | ToList\<T\>      | List\<T\>   | Lambda        | Executes the SQL query and returns a list of records for the specified fields; if no records exist, returns a list with Count 0                                                                               |
 | ToList\<T\>      | List\<T\>   | string field  | Executes the SQL query and returns a list of records for the field specified by `field`, which can be received as a tuple or basic type (int, string, long); if no records exist, returns a list with Count 0 |
@@ -242,7 +266,7 @@ var list = fsql.Select<Topic>()
 | Max              | T           | Lambda        | Specifies a column to calculate the maximum value                                                                                                                                                             |
 | Avg              | T           | Lambda        | Specifies a column to calculate the average value                                                                                                                                                             |
 | **Group**        |
-| GroupBy          | \<this\>    | Lambda        | Groups by selected columns, e.g., GroupBy(a => a.Name)                                                                                                                                                        | GroupBy(a => new{a.Name,a.Time}) |
+| GroupBy          | \<this\>    | Lambda        | Groups by selected columns, e.g., GroupBy(a => a.Name) or GroupBy(a => new{a.Name,a.Time}). |
 | GroupBy          | \<this\>    | string, parms | Groups by native SQL syntax, e.g., GroupBy("concat(name, @cc)", new { cc = 1 })                                                                                                                               |
 | Having           | \<this\>    | string, parms | Filters aggregated conditions by native SQL syntax, e.g., Having("count(name) = @cc", new { cc = 1 })                                                                                                         |
 | **Members**      |

@@ -145,6 +145,8 @@ fsql.Select<Region>().WhereDynamicFilter(dyfilter).ToList();
 // WHERE id = 1 AND (id = 2 OR id = 3)
 ```
 
+See [the design of FreeSql WhereDynamicFilter](https://www.cnblogs.com/FreeSql/p/16485310.html) for more detail.
+
 Example of implementing Custom:
 
 ```json

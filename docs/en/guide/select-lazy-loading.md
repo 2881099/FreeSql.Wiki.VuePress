@@ -37,9 +37,9 @@ new FreeSql.FreeSqlBuilder()
     ...
 
 var order1 = fsql.Select<Order>().Where(a => a.OrderID == 1).ToOne(); // Query the order table
-var details1 = order.OrderDetails; // First access, query the database
-var details2 = order.OrderDetails; // Second access, no query
-var order2 = details1[0].Order; // At this point, no database query for Order, because OrderDetails is already populated
+var details1 = order1.OrderDetails; // First access, query the database
+var details2 = order1.OrderDetails; // Second access, no query
+var order2 = details1[0].Order; // Loading OrderDetails already populated the Order navigation property.
 ```
 
 Console output:
@@ -55,7 +55,7 @@ FROM `OrderDetail` a
 WHERE (a.`OrderId` = 1)
 ```
 
-FreeSql lazy loading supports one-to-one, many-to-one, one-to-many, and many-to-many relationships. The first three relationships are similar in size. Below we specifically introduce many-to-many relationships.
+FreeSql lazy loading supports one-to-one, many-to-one, one-to-many, and many-to-many relationships. The example below shows how lazy loading works for a many-to-many relationship.
 
 ## Many-to-Many Lazy Loading
 
@@ -98,7 +98,7 @@ In the example above, there are three tables: Song, Tag, and their relationship 
 ```csharp
 var songs = fsql.Select<Song>().Limit(10).ToList(); // Retrieve 10 songs
 var tags1 = songs[0].Tags; // First access, query the database
-var tags2 = Songs[0].Tags; // Second access, no query
+var tags2 = songs[0].Tags; // Second access, no query
 ```
 
 Console output:

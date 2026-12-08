@@ -90,8 +90,8 @@ FROM (
     WHERE a.[Id] < 1000 ) a
 INNER JOIN (
     SELECT a.[UserId], a.[Remark]
-    FROM [TwoTablePartitionBy_UserExt] a
-    WHERE (a.[UserId] > 0) ) b ON a.[Id] = b.[UserId]
+    FROM [UserExt] a
+    WHERE (a.[Id] > 0) ) b ON a.[Id] = b.[UserId]
 WHERE (a.[rownum] = 1)
 ```
 
@@ -122,7 +122,7 @@ fsql.Select<User1>()
 SELECT ...
 FROM (
     SELECT a.[Id], a.[Nickname], row_number() over( partition by a.[Nickname] order by a.[Id]) [rownum]
-    FROM [User] a ) a
+    FROM [User1] a ) a
 INNER JOIN (
     SELECT a.[UserId], a.[Remark], sum(a.[UserId]) [sum1]
     FROM [UserExt] a
@@ -238,6 +238,41 @@ INNER JOIN (SELECT a.[LoadNo], a.[SeqNoLog], c.[DeliveryInstractionStatus], c.[U
     INNER JOIN [Instruction] c ON b.[InstructionNo] = c.[InstructionNo] ) b ON a.[SeqNoLog] = b.[SeqNoLog]
 INNER JOIN [Unit] c ON a.[UnitId] = c.[UnitId]
 WHERE (b.[RN] < 2)
+```
+
+## Example 7: Daily Reporting
+
+Use `WithMemory` to build a continuous date series. Pass the per-day aggregates to `FromQuery` and left join them to the date series so the report includes dates with no matching records.
+
+```csharp
+var startDate = new DateTime(2024, 11, 1);
+var endDate = new DateTime(2024, 12, 1);
+var report = fsql.Select<object>()
+    .WithMemory(
+        Enumerable.Range(0, (int)endDate.Subtract(startDate).TotalDays)
+            .Select(a => new { Date = startDate.AddDays(a).ToString("yyyy-MM-dd") })
+            .ToList()
+    )
+    .FromQuery(
+        fsql.Select<T1, T2>().InnerJoin((a, b) => ...)
+            .Where((a, b) => a.CreateDate.BetweenEnd(startDate, endDate))
+            .GroupBy((a, b) => a.CreateDate.Date.ToString("yyyy-MM-dd"))
+            .WithTempQuery(g => new { Date = g.Key, Type1Total = g.Sum(g.Value.Item2.Qty1) }),
+        fsql.Select<T3>()
+            .Where(a => a.CreateDate.BetweenEnd(startDate, endDate))
+            .GroupBy(a => a.CreateDate.Date.ToString("yyyy-MM-dd"))
+            .WithTempQuery(g => new { Date = g.Key, Type2Total = g.Sum(g.Value.Qty2) })
+        // Combine up to 16 ISelect queries.
+    )
+    .LeftJoin(t => t.t2.Date == t.t1.Date)
+    .LeftJoin(t => t.t3.Date == t.t1.Date)
+    .OrderByDescending(t => t.t1.Date)
+    .ToList(t => new
+    {
+        t.t1.Date,
+        Sum1 = t.t2.Type1Total,
+        Sum2 = t.t3.Type2Total
+    });
 ```
 
 ## WithParameters Sharing

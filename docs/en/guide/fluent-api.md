@@ -30,7 +30,7 @@ fsql.CodeFirst
     });
 ```
 
-> FreeSql.Extensions.EFModel（Labs）Implemented EFCore FluentApi code to make FreeSql effective
+> The experimental `FreeSql.Extensions.EFModel` package lets FreeSql reuse EF Core Fluent API mappings.
 
 ```csharp
 fsql.CodeFirst.ApplyConfigurationFromEFCore(typeof(BloggingContext), typeof(OrderingContext));

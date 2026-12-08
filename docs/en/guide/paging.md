@@ -25,15 +25,15 @@ var list = fsql.Select<Topic>()
     .ToList();
 ```
 
-> Count(out var total) is a synchronous method because `out` does not support asynchronous operations. If this is a concern, you can perform the following separately:
-
-Tip: For large datasets, it's generally not recommended to use `Count`/`CountAsync`; instead, use stream paging (previous page, next page, without returning total count).
+> `Count(out var total)` is synchronous because C# async methods cannot have `out` parameters. To retrieve the total asynchronously, call `CountAsync()` before fetching the page.
 
 ```csharp
 var select = fsql.Select<Topic>().Where(a => a.Id > 10);
 var total = await select.CountAsync();
 var list = await select.Page(1, 20).ToListAsync();
 ```
+
+For large datasets, you can skip the total count and offer previous and next page controls.
 
 `BasePagingInfo` contains `PageNumber`, `PageSize`, `Count`. With `.Page(page)`, `page.Count` will have the count value.
 

@@ -83,7 +83,7 @@ public class TransactionalAttribute : Rougamo.MoAttribute
     }
     public override void OnExit(MethodContext context)
     {
-        if (typeof(Task).IsAssignableFrom(context.RealReturnType))
+        if (typeof(Task).IsAssignableFrom(context.ReturnType) && context.ReturnValue != null && context.ReturnValue is Task)
             ((Task)context.ReturnValue).ContinueWith(t => _OnExit());
         else _OnExit();
 
@@ -168,7 +168,7 @@ using (var songRepository = fsql.GetRepository<Song, int>())
 
 FreeSql.Cloud provides [cross-database access](sharding.md#db-sharding-freesql-cloud). This section explains how to integrate FreeSql.Cloud with UowManager for multi-database scenarios.
 
-> Note: [Multi-tenant Database](multi-tenancy.md#approach-3-tenant-specific-databases) should be skipped as multi-tenant requests usually only operate on one database. Just switch tenants in the middleware.
+> With [tenant-specific databases](multi-tenancy.md#approach-3-tenant-specific-databases), most requests use a single database. Call `Change(tenant)` in the middleware to select it.
 
 ---
 

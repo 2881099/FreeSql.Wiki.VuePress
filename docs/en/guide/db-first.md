@@ -1,7 +1,9 @@
 # DbFirst
 
 ```csharp
-IFreeSql fsql; // For creation details, please refer to the Getting Started documentation
+static IFreeSql fsql = new FreeSql.FreeSqlBuilder()
+    .UseConnectionString(FreeSql.DataType.MySql, connectionString)
+    .Build(); // Use a singleton IFreeSql instance.
 ```
 
 ## Retrieve All Databases
@@ -21,12 +23,21 @@ var t3 = fsql.DbFirst.GetTableByName("table1");
 // Returns details including columns, primary keys, unique keys, indexes, comments, etc.
 ```
 
+If your entity classes already exist, set [`UseConfigEntityFromDbFirst`](./README.md#freesqlbuilder) on the builder to import primary key, identity, and index settings from the database.
+
 ## .NET Core CLI
 
-The code generator `FreeSql.Generator` is a code generator for FreeSql. It can generate entity classes and supports dynamically generating entities from database entities. By default, it includes two templates based on Razor, and you can specify custom templates.
+Use the `FreeSql.Generator` CLI to generate entity classes from an existing database. It includes two Razor templates and supports custom templates.
+
+Install the tool:
 
 ```bash
 dotnet tool install -g FreeSql.Generator
+```
+
+Update an existing installation:
+
+```bash
 dotnet tool update -g FreeSql.Generator
 ```
 
@@ -36,7 +47,9 @@ Create a new directory, open the command window quickly by typing `cmd` in the a
 FreeSql.Generator --help
 ```
 
-The great advantage of using the command-line tool to generate entity classes is that subsequent regenerations and overwrite operations can be done with a single command, and it supports Mac/Linux platforms.
+Run the same command again to regenerate and overwrite the entity classes. The tool runs on Windows, macOS, and Linux.
+
+See [How FreeSql.Generator works](https://www.cnblogs.com/igeekfan/p/freesql-generator.html) for implementation details.
 
 ```
 C:\WINDOWS\system32>FreeSql.Generator --help
@@ -96,7 +109,7 @@ C:\WINDOWS\system32>FreeSql.Generator --help
 | Option       | Description                                                                                                                                                                                                                      |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | -Razor       | Choose a template: Entity class + attributes `-Razor 1` / Entity class + attributes + navigation properties `-Razor 2` / Custom template file `-Razor "d:\diy.cshtml"`                                                           |
-| -NameOptions | Naming convention for the generated entities. Set only one of the four boolean values to 1. Options are: `Pascal Case` / `Pascal Case, others lowercase` / `All lowercase` / `Underscore to camel case` (`-NameOptions 0,0,0,1`) |
+| -NameOptions | Naming convention for the generated entities. Set only one of the four values to `1`: capitalize the first letter, capitalize the first letter and lowercase the rest, lowercase all letters, or convert underscore-separated names to camel case. |
 | -NameSpace   | Namespace                                                                                                                                                                                                                        |
 | -DB          | Refer to the -DB parameter section below                                                                                                                                                                                         |
 | -Filter      | Table+View+StoreProcedure (default: generates tables, views, and stored procedures). To exclude views and stored procedures, use -Filter View+StoreProcedure                                                                     |
@@ -107,7 +120,7 @@ C:\WINDOWS\system32>FreeSql.Generator --help
 ### -DB Parameter
 
 ```
--DB "MySql,data source=127.0.0.1;port=3306;user id=root;password=root;initial catalog=b;charset=utf8;sslmode=none;max pool size=2"
+-DB "MySql,data source=127.0.0.1;port=3306;user id=root;password=root;initial catalog=db;charset=utf8;sslmode=none;max pool size=2"
 -DB "SqlServer,data source=.;integrated security=True;initial catalog=db;pooling=true;max pool size=2"
 -DB "PostgreSQL,host=192.168.164.10;port=5432;username=postgres;password=123456;database=db;pooling=true;maximum pool size=2"
 -DB "Oracle,user id=user1;password=123456;data source=//127.0.0.1:1521/XE;pooling=true;max pool size=2"
@@ -117,3 +130,25 @@ C:\WINDOWS\system32>FreeSql.Generator --help
 -DB "KingbaseES,server=127.0.0.1;port=54321;uid=USER2;pwd=123456789;database=db"
 -DB "ShenTong,host=192.168.164.10;port=2003;database=db;username=SYSDBA;password=szoscar55;maxpoolsize=2"
 ```
+
+### Example
+
+Generate classes from a MySQL database whose table and column names use underscores:
+
+```bash
+FreeSql.Generator -Razor 1 -NameOptions 0,0,0,1 -NameSpace LinCms.Core.Entities -DB "MySql,Data Source=127.0.0.1;Port=3306;User ID=root;Password=123456;Initial Catalog=lincms;Charset=utf8;SslMode=none;Max pool size=2"
+```
+
+- `-Razor 1` selects the template that generates entity classes with mapping attributes.
+- `-NameOptions 0,0,0,1` converts underscore-separated names to follow C# naming conventions.
+- `-NameSpace LinCms.Core.Entities` sets the generated namespace.
+- `-DB` specifies MySQL and the connection string for the local `lincms` database on port `3306`.
+- Add `-Match book` to generate only the `book` table. You can also use regular expressions, such as `^lin_user` for names beginning with `lin_user` or `^dbo\.TB` for names beginning with `TB` in the `dbo` schema.
+
+## Windows Forms Generator (Discontinued)
+
+The two legacy Windows Forms generators were developed by [mypeng1985](https://github.com/mypeng1985). The source is available in [FreeSql.Tools](https://github.com/2881099/FreeSql.Tools).
+
+![FreeSql.Tools generator](https://user-images.githubusercontent.com/16286519/76141354-4790e980-609e-11ea-869b-bb2c6980d98f.png)
+
+![Earlier FreeSql.Tools generator](https://user-images.githubusercontent.com/16286519/58793525-e0cf3300-8628-11e9-8959-d2efed685843.png)

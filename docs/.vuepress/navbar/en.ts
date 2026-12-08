@@ -2,17 +2,33 @@ import { navbar } from "vuepress-theme-hope";
 
 export const enNavbarConfig = navbar([
   {
-    text: "Documention",
+    text: "Documentation",
     icon: "lightbulb",
     link: "/en/guide/",
   },
   {
-    text: "NuGet",
-    link: "https://www.nuget.org/packages?q=freesql",
+    text: "Reference",
+    icon: "book",
+    prefix: "/en/reference/",
+    children: [
+      "api",
+      "change-log",
+      "faq",
+      "awesome-freesql",
+      {
+        text: "API Browser",
+        link: "https://dotnetcore.github.io/FreeSql/api/index.html",
+      },
+    ],
   },
   {
-    text: "API Browser",
-    link: "https://dotnetcore.github.io/FreeSql/api/index.html",
+    text: "Integrations",
+    prefix: "/en/extra/",
+    children: ["aop-freesql-autofac", "freesql-cap"],
+  },
+  {
+    text: "NuGet",
+    link: "https://www.nuget.org/packages?q=freesql",
   },
   {
     text: "Redis Client",

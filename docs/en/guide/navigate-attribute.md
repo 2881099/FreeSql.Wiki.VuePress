@@ -19,24 +19,31 @@ Navigation properties make multi-table queries very convenient, allowing direct 
 Types supported by OneToMany/ManyToMany: `ICollection<T>`, `List<T>`, `ObservableCollection<T>`
 
 ```csharp
-//OneToMany
-class Group
+// ManyToOne
+public class User
 {
-    [Navigate(nameof(User.GroupId))]
-    public List<User> Users { get; set; }
-    //Links GroupId in User to the primary key of this entity
-}
-
-//ManyToOne
-class User
-{
+    [Column(IsPrimary = true, IsIdentity = true)]
+    public int Id { get; set; }
     public int GroupId { get; set; }
+
+    // Link this entity's GroupId to the primary key of Group.
     [Navigate(nameof(GroupId))]
     public Group Group { get; set; }
-    //Links GroupId in this entity to the primary key of Group
 }
 
-//ManyToMany
+// OneToMany
+public class Group
+{
+    [Column(IsPrimary = true, IsIdentity = true)]
+    public int Id { get; set; }
+    public string GroupName { get; set; }
+
+    // Link User.GroupId to this entity's primary key.
+    [Navigate(nameof(User.GroupId))]
+    public List<User> Users { get; set; }
+}
+
+// ManyToMany
 [Navigate(ManyToMany = typeof(TagSong))]
 public List<Tag> Items { get; set; }
 ```
