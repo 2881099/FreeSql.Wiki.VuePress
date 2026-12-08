@@ -1,8 +1,8 @@
 # UowManager 事务 ✨
 
-本篇文章内容引导，如何在 asp.net core 项目中使用特性(注解) 的方式管理事务。
+本文先介绍如何在 ASP.NET Core 中通过依赖注入和特性管理事务，随后给出适用于旧版 .NET Framework 的同步示例。
 
-> UnitOfWorkManager 只可以管理 Repository 仓储对象的事务
+> 通过 `IUnitOfWorkManager` 管理工作单元和已绑定仓储的事务。
 
 支持六种传播方式(propagation)，跨方法的事务非常方便，支持同步异步：
 
@@ -27,7 +27,7 @@ public class SongService
         _detailRepository = detailRepository;
     }
 
-    [Transactional(Propagation.Required)]
+    [Transactional]
     async public Task Test1()
     {
         //所有注入的仓储对象，都是一个事务
@@ -40,22 +40,22 @@ public class SongService
 
 ## 第一步：依赖注入、中间件
 
-```csharp
-//依赖注入
-services.AddFreeRepository(typeof(Startup).Assembly);
-services.AddScoped<IFreeSql>(r => r.GetService<UnitOfWorkManager>().Orm);
-services.AddScoped<UnitOfWorkManager>(r => new UnitOfWorkManager(fsql));
-//以这种方式注入的 IFreeSql 会跟随 UowManager 切换事务，原始 fsql 对象为 static 单例
+以下示例使用 ASP.NET Core（.NET 6 及以上版本）。将应用中创建的 `IFreeSql` 注册为单例，将 `IUnitOfWorkManager` 注册为 Scoped 服务。业务服务、内置仓储和已绑定到管理器的自定义仓储在同一个请求内共享事务。事务内直接调用 FreeSql API 时，使用 `uowManager.Orm`。
 
-//中间件
-public void Configure(IApplicationBuilder app)
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<IFreeSql>(fsql);
+builder.Services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
+builder.Services.AddFreeRepository();
+builder.Services.AddScoped<SongService>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
 {
-    app.Use(async (context, next) =>
-    {
-        TransactionalAttribute.SetServiceProvider(context.RequestServices);
-        await next();
-    });
-}
+    TransactionalAttribute.SetServiceProvider(context.RequestServices);
+    await next();
+});
+app.Run();
 ```
 
 ## 第二步：引入动态代理库
@@ -78,7 +78,7 @@ public class TransactionalAttribute : Rougamo.MoAttribute
     IUnitOfWork _uow;
     public override void OnEntry(MethodContext context)
     {
-        var uowManager = m_ServiceProvider.Value.GetService<UnitOfWorkManager>();
+        var uowManager = m_ServiceProvider.Value.GetRequiredService<IUnitOfWorkManager>();
         _uow = uowManager.Begin(this.Propagation, this.m_IsolationLevel);
     }
     public override void OnExit(MethodContext context)
@@ -103,24 +103,25 @@ public class TransactionalAttribute : Rougamo.MoAttribute
 }
 ```
 
-| UnitOfWorkManager 成员                         | 说明                   |
-| ---------------------------------------------- | ---------------------- |
-| IUnitOfWork Current                            | 返回当前的工作单元     |
-| void Binding(repository)                       | 将仓储的事务交给它管理 |
-| IUnitOfWork Begin(propagation, isolationLevel) | 创建工作单元           |
+| `IUnitOfWorkManager` 成员                        | 说明                              |
+| ------------------------------------------------ | --------------------------------- |
+| `IFreeSql Orm`                                   | 返回跟随当前工作单元的 `IFreeSql` |
+| `IUnitOfWork Current`                            | 返回当前的工作单元                |
+| `void Binding(IBaseRepository repository)`       | 将仓储绑定到管理器                |
+| `IUnitOfWork Begin(propagation, isolationLevel)` | 按指定的传播方式获取工作单元      |
 
 ## 扩展：重写仓储
 
-以上使用的是泛型仓储，那我们如果是重写一个仓储，如何保持和 `UnitOfWorkManager` 同一个事务呢。
+自定义仓储可以注入 `IUnitOfWorkManager`，并调用 `Binding(this)` 加入同一事务。
 
 继承现有的`BaseRepository<,>`仓储，实现自定义的仓储`SongRepository.cs`,
 
 ```csharp
 public class SongRepository : BaseRepository<Song, int>, ISongRepository
 {
-    public SongRepository(UnitOfWorkManager uowManger) : base(uowManger?.Orm)
+    public SongRepository(IUnitOfWorkManager uowManager) : base(uowManager.Orm)
     {
-        uowManger?.Binding(this);
+        uowManager.Binding(this);
     }
     public List<Song> GetSongs()
     {
@@ -138,10 +139,27 @@ public interface ISongRepository : IBaseRepository<Song, int>
 }
 ```
 
-在 startup.cs 注入此服务
+在 `builder.Services` 中注册自定义仓储。
 
 ```csharp
-services.AddScoped<ISongRepository, SongRepository>();
+builder.Services.AddScoped<ISongRepository, SongRepository>();
+```
+
+## 旧版 .NET Framework 示例
+
+在未配置依赖注入的 .NET Framework 4.0 或 4.5 项目中，可以用已有的 `fsql` 实例创建工作单元管理器，绑定仓储后执行同步事务。
+
+```csharp
+using (IUnitOfWorkManager uowManager = new UnitOfWorkManager(fsql))
+using (var songRepository = fsql.GetRepository<Song, int>())
+{
+    uowManager.Binding(songRepository);
+    using (var uow = uowManager.Begin())
+    {
+        songRepository.Insert(song);
+        uow.Commit();
+    }
+}
 ```
 
 ---

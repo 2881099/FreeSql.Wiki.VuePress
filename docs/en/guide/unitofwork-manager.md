@@ -1,8 +1,8 @@
 # UnitOfWork Manager ✨
 
-This article guides how to manage transactions using attributes (annotations) in an ASP.NET Core project.
+Use dependency injection and attributes to manage transactions in ASP.NET Core. For older .NET Framework projects, see the synchronous example below.
 
-> UnitOfWorkManager can only manage transactions for Repository objects.
+> Use `IUnitOfWorkManager` to manage units of work and transactions for bound repositories.
 
 It supports six propagation modes, making cross-method transactions very convenient, supporting both synchronous and asynchronous operations:
 
@@ -40,20 +40,22 @@ public class SongService
 
 ## Step 1: Dependency Injection and Middleware
 
-```csharp
-// Dependency Injection
-services.AddFreeRepository(typeof(Startup).Assembly);
-services.AddScoped<UnitOfWorkManager>();
+This example uses ASP.NET Core on .NET 6 or later. Register the application's `IFreeSql` instance as a singleton and `IUnitOfWorkManager` as a scoped service. Application services, built-in repositories, and custom repositories bound to the manager share the transaction within a request. Use `uowManager.Orm` for direct FreeSql API calls within the transaction.
 
-// Middleware
-public void Configure(IApplicationBuilder app)
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<IFreeSql>(fsql);
+builder.Services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
+builder.Services.AddFreeRepository();
+builder.Services.AddScoped<SongService>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
 {
-    app.Use(async (context, next) =>
-    {
-        TransactionalAttribute.SetServiceProvider(context.RequestServices);
-        await next();
-    });
-}
+    TransactionalAttribute.SetServiceProvider(context.RequestServices);
+    await next();
+});
+app.Run();
 ```
 
 ## Step 2: Introduce Dynamic Proxy Library
@@ -76,7 +78,7 @@ public class TransactionalAttribute : Rougamo.MoAttribute
     IUnitOfWork _uow;
     public override void OnEntry(MethodContext context)
     {
-        var uowManager = m_ServiceProvider.Value.GetService<UnitOfWorkManager>();
+        var uowManager = m_ServiceProvider.Value.GetRequiredService<IUnitOfWorkManager>();
         _uow = uowManager.Begin(this.Propagation, this.m_IsolationLevel);
     }
     public override void OnExit(MethodContext context)
@@ -101,24 +103,25 @@ public class TransactionalAttribute : Rougamo.MoAttribute
 }
 ```
 
-| UnitOfWorkManager Members                      | Description                               |
-| ---------------------------------------------- | ----------------------------------------- |
-| IUnitOfWork Current                            | Returns the current unit of work          |
-| void Binding(repository)                       | Manages the transaction of the repository |
-| IUnitOfWork Begin(propagation, isolationLevel) | Creates a unit of work                    |
+| `IUnitOfWorkManager` member                      | Description                                              |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| `IFreeSql Orm`                                   | Returns an `IFreeSql` scoped to the current unit of work |
+| `IUnitOfWork Current`                            | Returns the current unit of work                         |
+| `void Binding(IBaseRepository repository)`       | Binds a repository to the manager                        |
+| `IUnitOfWork Begin(propagation, isolationLevel)` | Gets a unit of work using the specified propagation mode |
 
 ## Extension: Custom Repository
 
-The above example uses generic repositories. If you need to override a repository, how to ensure it shares the same transaction with `UnitOfWorkManager`?
+Inject `IUnitOfWorkManager` into a custom repository and call `Binding(this)` to share the same transaction.
 
 Inherit from the existing `BaseRepository<,>` to implement a custom repository `SongRepository.cs`:
 
 ```csharp
 public class SongRepository : BaseRepository<Song, int>, ISongRepository
 {
-    public SongRepository(UnitOfWorkManager uowManger) : base(uowManger?.Orm)
+    public SongRepository(IUnitOfWorkManager uowManager) : base(uowManager.Orm)
     {
-        uowManger?.Binding(this);
+        uowManager.Binding(this);
     }
     public List<Song> GetSongs()
     {
@@ -136,10 +139,27 @@ public interface ISongRepository : IBaseRepository<Song, int>
 }
 ```
 
-Register this service in `startup.cs`
+Register the custom repository in `builder.Services`.
 
 ```csharp
-services.AddScoped<ISongRepository, SongRepository>();
+builder.Services.AddScoped<ISongRepository, SongRepository>();
+```
+
+## Older .NET Framework Example
+
+For a .NET Framework 4.0 or 4.5 app without dependency injection, create the manager with the existing `fsql` instance. Bind the repository before starting a synchronous transaction.
+
+```csharp
+using (IUnitOfWorkManager uowManager = new UnitOfWorkManager(fsql))
+using (var songRepository = fsql.GetRepository<Song, int>())
+{
+    uowManager.Binding(songRepository);
+    using (var uow = uowManager.Begin())
+    {
+        songRepository.Insert(song);
+        uow.Commit();
+    }
+}
 ```
 
 ---

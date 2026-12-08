@@ -39,8 +39,8 @@ public void ConfigureServices(IServiceCollection services)
             .UseMonitorCommand(cmd => Trace.WriteLine(cmd.CommandText))
             .Build();
     services.AddSingleton<IFreeSql>(fsql);
-    services.AddScoped<UnitOfWorkManager>();
-    services.AddFreeRepository(null, typeof(Startup).Assembly);
+    services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
+    services.AddFreeRepository(typeof(Startup).Assembly);
 }
 ```
 
@@ -155,11 +155,11 @@ public class AutofacModule : Autofac.Module
 
     public class UnitOfWorkAsyncInterceptor : IAsyncInterceptor
     {
-        private readonly UnitOfWorkManager _unitOfWorkManager;
+        private readonly IUnitOfWorkManager _unitOfWorkManager;
         private readonly ILogger<UnitOfWorkAsyncInterceptor> _logger;
         IUnitOfWork _unitOfWork;
 
-        public UnitOfWorkAsyncInterceptor(UnitOfWorkManager unitOfWorkManager, ILogger<UnitOfWorkAsyncInterceptor> logger)
+        public UnitOfWorkAsyncInterceptor(IUnitOfWorkManager unitOfWorkManager, ILogger<UnitOfWorkAsyncInterceptor> logger)
         {
             _unitOfWorkManager = unitOfWorkManager;
             _logger = logger;

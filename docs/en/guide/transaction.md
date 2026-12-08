@@ -37,7 +37,7 @@ using (var uow = fsql.CreateUnitOfWork())
 
 > Tip: Within the `uow` scope, try not to use the `fsql` object to avoid not being in the same transaction.
 
-Use `UnitOfWorkManager` to manage `UnitOfWork`, as follows:
+In an application without dependency injection, create a `UnitOfWorkManager` to manage nested units of work.
 
 ```csharp
 using (var uowManager = new UnitOfWorkManager(fsql))
@@ -55,6 +55,8 @@ using (var uowManager = new UnitOfWorkManager(fsql))
 
 ## 2. Repository Transactions (Dependency Injection)
 
+This example uses ASP.NET Core on .NET 6 or later. For an older .NET Framework project, see the [synchronous transaction example](unitofwork-manager.md#older-net-framework-example).
+
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 Func<IServiceProvider, IFreeSql> fsqlFactory = r =>
@@ -68,7 +70,7 @@ Func<IServiceProvider, IFreeSql> fsqlFactory = r =>
 builder.Services.AddSingleton<IFreeSql>(fsqlFactory);
 
 builder.Services.AddFreeRepository();
-builder.Services.AddScoped<UnitOfWorkManager>();
+builder.Services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
 builder.Services.AddScoped<SongService>();
 WebApplication app = builder.Build();
 
@@ -77,11 +79,16 @@ public class SongService
 {
     readonly IBaseRepository<Song> _songRepository;
     readonly IBaseRepository<Detail> _detailRepository;
+    readonly IUnitOfWorkManager _unitOfWorkManager;
 
-    public SongService(IBaseRepository<Song> songRepository, IBaseRepository<Detail> detailRepository)
+    public SongService(
+        IBaseRepository<Song> songRepository,
+        IBaseRepository<Detail> detailRepository,
+        IUnitOfWorkManager unitOfWorkManager)
     {
         _songRepository = songRepository;
         _detailRepository = detailRepository;
+        _unitOfWorkManager = unitOfWorkManager;
     }
 
     [Transactional]
@@ -96,6 +103,16 @@ public class SongService
     [Transactional(Propagation = Propagation.Nested)]
     public void Test2() // Nested transaction
     {
+    }
+
+    public async Task Test3()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            await _songRepository.InsertAsync(xxx1);
+            await _detailRepository.DeleteAsync(xxx2);
+            uow.Commit();
+        }
     }
 }
 ```

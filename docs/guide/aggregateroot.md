@@ -175,8 +175,9 @@ var list = fsql.Select<Order>()
 ```csharp
 class OrderRepository : AggregateRootRepository<Order>
 {
-    public OrderRepository(IFreeSql fsql, UnitOfWorkManager uowManager) : base(uowManager?.Orm ?? fsql)
+    public OrderRepository(IFreeSql fsql, IUnitOfWorkManager uowManager) : base(uowManager?.Orm ?? fsql)
     {
+        uowManager?.Binding(this);
         Console.WriteLine(AggregateRootUtils.GetAutoIncludeQueryStaicCode(null, fsql, typeof(Order)));
         //控制台输出一块 Include/IncludeMany 字符串，内容与下方 SelectDiy 代码块相同
     }

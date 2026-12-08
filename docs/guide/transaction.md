@@ -37,7 +37,7 @@ using (var uow = fsql.CreateUnitOfWork())
 
 > 提示：uow 范围内，尽量别使用 fsql 对象，以免不处在一个事务
 
-使用 UnitOfWorkManager 管理 UnitOfWork，如下：
+在未配置依赖注入的项目中，可以直接创建 `UnitOfWorkManager` 来管理嵌套的工作单元。
 
 ```csharp
 using (var uowManager = new UnitOfWorkManager(fsql))
@@ -55,6 +55,8 @@ using (var uowManager = new UnitOfWorkManager(fsql))
 
 ## 2、仓储事务（依赖注入）
 
+以下示例使用 ASP.NET Core（.NET 6 及以上版本）。旧版 .NET Framework 项目可参考[同步事务示例](unitofwork-manager.md#旧版-net-framework-示例)。
+
 - [TransactionalAttribute ](https://freesql.net/guide/unitofwork-manager.html#%E7%AC%AC%E4%BA%8C%E6%AD%A5-%E5%BC%95%E5%85%A5%E5%8A%A8%E6%80%81%E4%BB%A3%E7%90%86%E5%BA%93)
 
 ```csharp
@@ -70,7 +72,7 @@ Func<IServiceProvider, IFreeSql> fsqlFactory = r =>
 builder.Services.AddSingleton<IFreeSql>(fsqlFactory);
 
 builder.Services.AddFreeRepository();
-builder.Services.AddScoped<UnitOfWorkManager>();
+builder.Services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
 builder.Services.AddScoped<SongService>();
 WebApplication app = builder.Build();
 
@@ -79,12 +81,12 @@ public class SongService
 {
     readonly IBaseRepository<Song> _songRepository;
     readonly IBaseRepository<Detail> _detailRepository;
-    readonly UnitOfWorkManager _unitOfWorkManager;
+    readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public SongService(
       IBaseRepository<Song> songRepository,
       IBaseRepository<Detail> detailRepository,
-      UnitOfWorkManager unitOfWorkManager
+      IUnitOfWorkManager unitOfWorkManager
     )
     {
         _songRepository = songRepository;

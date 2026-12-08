@@ -175,8 +175,9 @@ Extending query boundaries:
 ```csharp
 class OrderRepository : AggregateRootRepository<Order>
 {
-    public OrderRepository(IFreeSql fsql, UnitOfWorkManager uowManager) : base(uowManager?.Orm ?? fsql)
+    public OrderRepository(IFreeSql fsql, IUnitOfWorkManager uowManager) : base(uowManager?.Orm ?? fsql)
     {
+        uowManager?.Binding(this);
         Console.WriteLine(AggregateRootUtils.GetAutoIncludeQueryStaicCode(null, fsql, typeof(Order)));
         // Console output will include Include/IncludeMany strings, equivalent to the SelectDiy code block below
     }

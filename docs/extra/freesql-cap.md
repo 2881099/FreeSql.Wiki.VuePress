@@ -43,10 +43,10 @@ dotnet add package DotNetCore.CAP.Dashboard
                 .UseNameConvert(NameConvertType.PascalCaseToUnderscoreWithLower)
                 .UseAutoSyncStructure(true)
                 .UseMonitorCommand(cmd => { Trace.WriteLine(cmd.CommandText + ";"); })
-                .Build()
+                .Build();
     services.AddSingleton(fsql);
     services.AddFreeRepository();
-    services.AddScoped<UnitOfWorkManager>();
+    services.AddScoped<IUnitOfWorkManager, UnitOfWorkManager>();
 ```
 
 - CAP相关服务
@@ -102,7 +102,7 @@ public class BookController : Controller
 {
     [HttpGet("~/freesql/unitofwork")]
     public DateTime FreeSqlUnitOfWorkManagerTransaction([FromServices] IBaseRepository<Book> repo,
-    [FromServices] UnitOfWorkManager unitOfWorkManager,
+    [FromServices] IUnitOfWorkManager unitOfWorkManager,
     [FromServices] ICapPublisher capBus
     )
     {
@@ -209,7 +209,7 @@ public static class Extensions
 ```csharp
 [HttpGet("~/freesql/Withtransaction")]
 public DateTime WithTransaction([FromServices] IBaseRepository<Book> repo,
-[FromServices] UnitOfWorkManager unitOfWorkManager,
+[FromServices] IUnitOfWorkManager unitOfWorkManager,
 [FromServices] ICapPublisher capBus
 )
 {
