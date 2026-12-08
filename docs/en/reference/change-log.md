@@ -4,8 +4,8 @@ New versions are released roughly once a month and currently focus on bug fixes.
 
 ## 3.5.312
 
-- Added an IoTDB provider with support for ADO, CodeFirst, DbFirst, and CRUD (#2307).
-- Added a SonnetDB provider with support for ADO, CodeFirst, DbFirst, CRUD, expression translation, and type handling (#2234).
+- Added the [IoTDB provider](../guide/freesql-provider-iotdb.md) for Tree-model ADO, CodeFirst, DbFirst, inserts, queries, and deletes with a time predicate (#2307).
+- Added the [SonnetDB provider](../guide/freesql-provider-sonnetdb.md) with support for ADO, CodeFirst, DbFirst, CRUD, expression translation, and type handling (#2234).
 - Improved compatibility with the stable SonnetDB 5.0 package and remote consumers, and fixed DbFirst, time parameter, and view metadata handling (#2291).
 - Added `SqlExt.InternalRawSql<T>` (#2284).
 - Fixed incorrect schema quoting in PostgreSQL CodeFirst DDL (#2286).

@@ -44,27 +44,27 @@ More navigation properties data return: [Eager Loading](select-include.md)
 List<int> t5 = fsql.Select<Topic>().ToList(a => a.Id);
 
 //Return anonymous class
-List<AnonymousClass> t6 = fsql.Select<Topic>().ToList(a => new { a.Id, a.Title });
+var t6 = fsql.Select<Topic>().ToList(a => new { a.Id, a.Title });
 
 //Return tuple
 List<(int, string)> t7 = fsql.Select<Topic>().ToList<(int, string)>("id, title");
 
 //Return navigation property
-List<AnonymousClass> t8 = fsql.Select<Topic>().ToList(a => new
+var t8 = fsql.Select<Topic>().ToList(a => new
 {
     a.Id, a.Title,
     a.Category //Navigation property
 });
 
 //Return SQL fields
-List<AnonymousClass> t9 = fsql.Select<Topic>().ToList(a => new
+var t9 = fsql.Select<Topic>().ToList(a => new
 {
     cstitle = "substr(a.title, 0, 2)", //Use substr(a.title, 0, 2) as a query field
     csnow = Convert.ToDateTime("now()"), //Use now() as a query field
 });
 
 //Return subquery fields
-List<AnonymousClass> t10 = fsql.Select<Topic>().ToList(a => new
+var t10 = fsql.Select<Topic>().ToList(a => new
 {
     a.Id,
     count = fsql.Select<T2>().Count(),
@@ -74,13 +74,13 @@ List<AnonymousClass> t10 = fsql.Select<Topic>().ToList(a => new
 });
 
 //Return subquery collection, v3.2.650+ up to 3 SQL executions
-List<AnonymousClass> t11 = fsql.Select<Topic>().ToList(a => new
+var t11 = fsql.Select<Topic>().ToList(a => new
 {
     a.Id,
     list1 = fsql.Select<T2>().ToList(),
     list2 = fsql.Select<T2>().Where(b => b.TopicId == a.Id).ToList()
 });
-List<AnonymousClass> t12 = fsql.Select<Topic>()
+var t12 = fsql.Select<Topic>()
     .GroupBy(a => new { a.Author })
     .WithTempQuery(a => new { Author = a.Key.Author, Count = a.Count() })
     .ToList(a => new
@@ -163,6 +163,21 @@ await foreach (var items in asyncEnum)
     foreach (var item in items)
         Console.WriteLine(item.Nickname);
 }
+```
+
+`ToChunkAsync` accepts a projection, batch size, asynchronous callback, and cancellation token. Use `ToDictionaryAsync` with key and value selectors to read the results into a dictionary in one call.
+
+```csharp
+var nicknamesById = await fsql.Select<Song>()
+    .ToDictionaryAsync(song => song.Id, song => song.Nickname, cancellationToken);
+
+await fsql.Select<Song>().OrderBy(song => song.Id)
+    .ToChunkAsync(song => song.Id, 100, batch =>
+    {
+        foreach (var id in batch.Object)
+            Console.WriteLine(id);
+        return Task.CompletedTask;
+    }, cancellationToken);
 ```
 
 ## 9. ToSql

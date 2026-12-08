@@ -78,17 +78,16 @@ password_encryption_type = 1
 我们默认做了一套 sqlserver 的语法和映射适配，代码在 [CustomAdapter.cs](https://github.com/2881099/FreeSql/blob/master/Providers/FreeSql.Provider.Custom/CustomAdapter.cs)，请查看代码了解。
 
 ```csharp
+var fsql = new FreeSqlBuilder()
+    .UseConnectionFactory(DataType.Custom, () => new SqlConnection("Data Source=..."))
+    .Build();
+fsql.SetCustomAdapter(new Mssql2000Adapter());
+
 class Mssql2000Adapter : FreeSql.Custom.CustomAdapter
 {
     public override string InsertAfterGetIdentitySql => "SELECT SCOPE_IDENTITY()";
     //可以重写更多的设置
 }
-
-static IFreeSql fsql = new FreeSqlBuilder()
-    .UseConnectionString(DataType.Custom, () => new SqlConnection(@"Data Source=..."))
-    .Build(); //be sure to define as singleton mode
-
-fsql.SetCustomAdapter(new Mssql2000Adapter());
 ```
 
 适配好新的 CustomAdapter 后，请在 FreeSqlBuilder.Build 之后调用 IFreeSql.SetCustomAdapter 方法生效。

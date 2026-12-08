@@ -44,13 +44,15 @@ public void ConfigureServices(IServiceCollection services)
 }
 ```
 
+For `FreeSql.DbContext` 3.5.312, see the [legacy manager registration](../guide/unitofwork-manager.md#legacy-package-registration).
+
 ## Asynchronous Transactions with Autofac and AOP
 
 - [OvOv.FreeSql.AutoFac.DynamicProxy](https://github.com/luoyunchong/dotnetcore-examples/blob/master/ORM/FreeSql/OvOv.FreeSql.AutoFac.DynamicProxy)
 
 Add the following references to your `.csproj` file.
 
-```csproj
+```xml
 <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="6.0.0" />
 <PackageReference Include="Autofac.Extras.DynamicProxy" Version="5.0.0" />
 <PackageReference Include="Castle.Core.AsyncInterceptor" Version="1.7.0" />

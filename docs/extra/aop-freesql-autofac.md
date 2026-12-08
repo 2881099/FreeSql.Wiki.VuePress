@@ -44,13 +44,15 @@ public void ConfigureServices(IServiceCollection services)
 }
 ```
 
+使用 `FreeSql.DbContext` 3.5.312 时，参阅[旧版包的管理器注册方式](../guide/unitofwork-manager.md#旧版包的仓储注册)。
+
 ## Autofac+AOP实现异步事务
 
 - [OvOv.FreeSql.AutoFac.DynamicProxy](https://github.com/luoyunchong/dotnetcore-examples/blob/master/ORM/FreeSql/OvOv.FreeSql.AutoFac.DynamicProxy)
 
 csproj
 
-```csproj
+```xml
 <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="6.0.0" />
 <PackageReference Include="Autofac.Extras.DynamicProxy" Version="5.0.0" />
 <PackageReference Include="Castle.Core.AsyncInterceptor" Version="1.7.0" />
@@ -131,7 +133,7 @@ public class AutofacModule : Autofac.Module
         builder.RegisterType<BlogService>()
             .InterceptedBy(typeof(UnitOfWorkInterceptor))
             .EnableClassInterceptors();
-
+    }
 }
 ```
 

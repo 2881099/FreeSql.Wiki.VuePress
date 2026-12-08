@@ -98,7 +98,7 @@ public class DB
    static Lazy<IFreeSql> sqliteLazy = new Lazy<IFreeSql>(() =>
    {
         var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(DataType.Custom, () => new OdbcConnection(...))
+            .UseConnectionFactory(DataType.Custom, () => new OdbcConnection("DSN=LegacySqlServer"))
             .UseMonitorCommand(cmd => Trace.WriteLine($"Sql：{cmd.CommandText}"))
             .Build();
         fsql.SetCustomAdapter(new Mssql2000Adapter());

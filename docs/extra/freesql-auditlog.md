@@ -118,6 +118,6 @@ DbContext.SaveChanges，或者 Repository 对实体的 Insert/Update/Delete，�
 
 ```cs
 //获取实体类核心配置
-TableInfo  tableInfo=fsql.CodeFrist.GetTableByEntity(Type entityType);
-DbInfoResult  dbinfoResult=fsql.CodeFrist.GetDbInfo(Type entityType);
+TableInfo tableInfo = fsql.CodeFirst.GetTableByEntity(entityType);
+DbInfoResult dbInfo = fsql.CodeFirst.GetDbInfo(entityType);
 ```

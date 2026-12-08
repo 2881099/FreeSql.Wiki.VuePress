@@ -64,6 +64,15 @@ List<T> list = fsql.Ado.Query<T>("select * from t1 where id in @ids", new { ids 
 bool isok = fsql.Ado.ExecuteConnectTest();
 ```
 
+## Asynchronous Commands
+
+On target frameworks that support asynchronous APIs, `IAdo` provides `ExecuteConnectTestAsync`, `QueryAsync<T>`, `QuerySingleAsync<T>`, and `ExecuteNonQueryAsync`. This example reads one row from a database that uses the `@` parameter prefix.
+
+```csharp
+var song = await fsql.Ado.QuerySingleAsync<Song>(
+    "select * from Song where Id = @id", new { id = 1 }, cancellationToken);
+```
+
 ## Command Fluent
 
 When there are too many overloaded methods in `fsql.Ado`, it is recommended to use `CommandFluent`, for example, with stored procedures:

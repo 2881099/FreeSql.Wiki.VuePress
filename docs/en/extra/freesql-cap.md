@@ -66,6 +66,8 @@ Configure a message queue and an event store for CAP. This example uses an in-me
 
 By default, the CAP dashboard is available at `http://localhost:<port>/cap`, using the application's port.
 
+For `FreeSql.DbContext` 3.5.312, see the [legacy manager registration](../guide/unitofwork-manager.md#legacy-package-registration).
+
 ## Approach 1: Extend the CAP Transaction
 
 ```csharp

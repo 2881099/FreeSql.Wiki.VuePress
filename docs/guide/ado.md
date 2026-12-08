@@ -64,6 +64,15 @@ List<T> list = fsql.Ado.Query<T>("select * from t1 where id in @ids", new { ids 
 bool isok = fsql.Ado.ExecuteConnectTest();
 ```
 
+## 异步执行
+
+在支持异步 API 的目标框架上，`IAdo` 提供 `ExecuteConnectTestAsync`、`QueryAsync<T>`、`QuerySingleAsync<T>` 及 `ExecuteNonQueryAsync` 等方法。例如，对使用 `@` 参数前缀的数据库执行单行查询。
+
+```csharp
+var song = await fsql.Ado.QuerySingleAsync<Song>(
+    "select * from Song where Id = @id", new { id = 1 }, cancellationToken);
+```
+
 ## CommandFluent
 
 fsql.Ado 重载方法太多的情况下，建议使用 CommandFluent，例如存储过程：

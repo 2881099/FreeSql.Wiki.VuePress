@@ -18,7 +18,7 @@ class Topic
 ## 1、动态条件
 
 ```csharp
-fsql.Update<Topic>(object dywhere)
+var update = fsql.Update<Topic>(new { Id = 1 });
 ```
 
 `dywhere` 可以是：
@@ -154,16 +154,25 @@ fsql.Update<Topic>()
 //WHERE (`Id` IN (1,2,3,4,5,6,7,8,9,10))
 ```
 
-> 指定 `Set` 列更新后，`SetSource` 将失效
+> `Set` 显式指定更新列。`SetSource` 仍提供用于匹配记录的主键条件。
 
 > SetSource 默认依赖实体 IsPrimary 特性，临时主键可使用 SetSource(items, a => a.Code)
 
 > Oracle CASE when N'' 字符集不匹配，
 
 - 原因：实体主键 Column DbType 与表类型不一致造成，
-- 解决：[Column(DbType = "varchar2", StingLength = 255)]
+- 解决：`[Column(DbType = "varchar2", StringLength = 255)]`
 
 ## 6、更新 SetDto
+
+`SetDtoIgnore` 按值忽略 DTO 或字典中的字段，`SetIf` 则仅在条件为 `true` 时追加指定列的赋值。
+
+```csharp
+var affectedRows = fsql.Update<Topic>(1)
+    .SetDtoIgnore(new { Title = newTitle }, value => value == null)
+    .SetIf(updateClicks, a => a.Clicks, newClicks)
+    .ExecuteAffrows();
+```
 
 ```csharp
 fsql.Update<T>()

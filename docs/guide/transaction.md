@@ -23,13 +23,11 @@ UnitOfWork 是对 DbTransaction 事务对象的封装，方便夹带私有数据
 ```csharp
 using (var uow = fsql.CreateUnitOfWork())
 {
-    await uow.Orm.Insert(item).ExecuteAffrowsAsync(); //uow.Orm API 和 IFreeSql 一样
-    await uow.Orm.Ado.ExecuteNoneQueryAsync(sql);
-
-    await fsql.Insert(item)... //错误，不在一个事务
+    await uow.Orm.Insert(new Song { Title = "From Orm" }).ExecuteAffrowsAsync(); //uow.Orm API 和 IFreeSql 一样
+    await uow.Orm.Ado.ExecuteNonQueryAsync(sql);
 
     var repo = uow.GetRepository<Song>(); //仓储 CRUD
-    await repo.InsertAsync(item);
+    await repo.InsertAsync(new Song { Title = "From repository" });
 
     uow.Commit();
 }
@@ -56,6 +54,8 @@ using (var uowManager = new UnitOfWorkManager(fsql))
 ## 2、仓储事务（依赖注入）
 
 以下示例使用 ASP.NET Core（.NET 6 及以上版本）。旧版 .NET Framework 项目可参考[同步事务示例](unitofwork-manager.md#旧版-net-framework-示例)。
+
+使用 `FreeSql.DbContext` 3.5.312 时，请参考[兼容的管理器注册方式](unitofwork-manager.md#旧版包的仓储注册)。
 
 - [TransactionalAttribute ](https://freesql.net/guide/unitofwork-manager.html#%E7%AC%AC%E4%BA%8C%E6%AD%A5-%E5%BC%95%E5%85%A5%E5%8A%A8%E6%80%81%E4%BB%A3%E7%90%86%E5%BA%93)
 
@@ -170,6 +170,8 @@ SELECT ... FROM [User] a With(UpdLock, RowLock, NoWait)
 
 ## 5. 外部事务
 
+`CreateUnitOfWork(tran)` 返回 `IUnitOfWork`，可通过 `uow.Orm` 在传入的事务中执行数据库操作。调用方负责提交或回滚数据库事务。
+
 ```csharp
 // 场景：已经有一个开启的 Connection 和 Transaction
 using (var conn = new SqlConnection("..."))
@@ -182,22 +184,14 @@ using (var conn = new SqlConnection("..."))
         // command.ExecuteNonQuery();
 
         // 2. 桥接给 FreeSql
-        // 使用扩展方法创建适配器，传入现有的 tran
-        using (var uow = fsql.CreateUnitOfWork(tran)) 
+        using (var uow = fsql.CreateUnitOfWork(tran))
         {
-            // 在此 uow 下获取的仓储或 Orm，都会使用传入的 tran
-            var repo = uow.GetRepository<MyEntity>();
-            repo.Insert(new MyEntity { Name = "FreeSql Insert" });
-            
-            // 或者直接使用 Orm
             uow.Orm.Insert(new MyEntity { Name = "Direct Orm Insert" }).ExecuteAffrows();
 
-            // 这里的 Commit 只会触发 FreeSql 的事件，不会提交物理事务
-            uow.Commit(); 
+            // 3. 调用方提交数据库事务，再触发 FreeSql 的提交事件
+            tran.Commit();
+            uow.Commit();
         }
-
-        // 3. 真正的提交由最外层控制
-        tran.Commit();
     }
 }
 ```

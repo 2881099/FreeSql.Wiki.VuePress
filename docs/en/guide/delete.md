@@ -20,7 +20,7 @@ class Topic
 ## 1. Dynamic Conditions
 
 ```csharp
-fsql.Delete<Topic>(object dywhere).ExecuteAffrows()
+var affectedRows = fsql.Delete<Topic>(new { Id = 1 }).ExecuteAffrows();
 ```
 
 `dywhere` can be:

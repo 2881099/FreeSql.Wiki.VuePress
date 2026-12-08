@@ -60,6 +60,8 @@ export const enSidebarConfig = sidebar({
         "freesql-provider-postgresql",
         "freesql-provider-firebird",
         "freesql-provider-questdb",
+        "freesql-provider-iotdb",
+        "freesql-provider-sonnetdb",
       ],
     },
     "expression-function",

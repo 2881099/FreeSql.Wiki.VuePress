@@ -4,16 +4,16 @@ UnitOfWork 是对 DbTransaction 事务对象的封装，方便夹带私有数据
 
 ## 如何使用
 
+手动调用 `CreateUnitOfWork()` 创建工作单元时，可以用 `uow.GetRepository<TEntity>()` 获取已绑定到当前事务的仓储。
+
 ```csharp
 using (var uow = fsql.CreateUnitOfWork())
 {
-    await uow.Orm.Insert(item).ExecuteAffrowsAsync(); //uow.Orm API 和 IFreeSql 一样
-    await uow.Orm.Ado.ExecuteNoneQueryAsync(sql);
-
-    await fsql.Insert(item)... //错误，不在一个事务
+    await uow.Orm.Insert(new Song { Title = "From Orm" }).ExecuteAffrowsAsync(); //uow.Orm API 和 IFreeSql 一样
+    await uow.Orm.Ado.ExecuteNonQueryAsync(sql);
 
     var repo1 = uow.GetRepository<Song>();
-    await repo1.InsertAsync(item);
+    await repo1.InsertAsync(new Song { Title = "From repository" });
 
     uow.Commit();
 }
@@ -24,6 +24,8 @@ using (var uow = fsql.CreateUnitOfWork())
 依赖注入（参考）：[在 asp.net core 中使用 TransactionalAttribute + UnitOfWorkManager 实现多种事务传播](unitofwork-manager.md)
 
 ## 外部事务
+
+`CreateUnitOfWork(tran)` 返回 `IUnitOfWork`，可通过 `uow.Orm` 在传入的事务中执行数据库操作。调用方负责提交或回滚数据库事务。
 
 ```csharp
 // 场景：已经有一个开启的 Connection 和 Transaction
@@ -37,22 +39,14 @@ using (var conn = new SqlConnection("..."))
         // command.ExecuteNonQuery();
 
         // 2. 桥接给 FreeSql
-        // 使用扩展方法创建适配器，传入现有的 tran
-        using (var uow = fsql.CreateUnitOfWork(tran)) 
+        using (var uow = fsql.CreateUnitOfWork(tran))
         {
-            // 在此 uow 下获取的仓储或 Orm，都会使用传入的 tran
-            var repo = uow.GetRepository<MyEntity>();
-            repo.Insert(new MyEntity { Name = "FreeSql Insert" });
-            
-            // 或者直接使用 Orm
             uow.Orm.Insert(new MyEntity { Name = "Direct Orm Insert" }).ExecuteAffrows();
 
-            // 这里的 Commit 只会触发 FreeSql 的事件，不会提交物理事务
-            uow.Commit(); 
+            // 3. 调用方提交数据库事务，再触发 FreeSql 的提交事件
+            tran.Commit();
+            uow.Commit();
         }
-
-        // 3. 真正的提交由最外层控制
-        tran.Commit();
     }
 }
 ```

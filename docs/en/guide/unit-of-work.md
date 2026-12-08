@@ -4,16 +4,16 @@ UnitOfWork is a wrapper around the `DbTransaction` transaction object, facilitat
 
 ## How to Use
 
+When you create a unit of work with `CreateUnitOfWork()`, `uow.GetRepository<TEntity>()` returns a repository bound to its transaction.
+
 ```csharp
 using (var uow = fsql.CreateUnitOfWork())
 {
-    await uow.Orm.Insert(item).ExecuteAffrowsAsync(); //uow.Orm API is the same as IFreeSql
-    await uow.Orm.Ado.ExecuteNoneQueryAsync(sql);
-
-    await fsql.Insert(item)... //Error, not within the same transaction
+    await uow.Orm.Insert(new Song { Title = "From Orm" }).ExecuteAffrowsAsync(); //uow.Orm API is the same as IFreeSql
+    await uow.Orm.Ado.ExecuteNonQueryAsync(sql);
 
     var repo1 = uow.GetRepository<Song>();
-    await repo1.InsertAsync(item);
+    await repo1.InsertAsync(new Song { Title = "From repository" });
 
     uow.Commit();
 }
@@ -25,7 +25,7 @@ Dependency Injection (Reference): [Implementing Various Transaction Propagation 
 
 ## External Transactions
 
-Pass an existing `DbTransaction` to `fsql.CreateUnitOfWork(tran)` to share it with FreeSql. The repositories and `Orm` obtained from that unit of work use the supplied transaction. `uow.Commit()` only triggers FreeSql events. The caller commits the database transaction with `tran.Commit()`.
+`fsql.CreateUnitOfWork(tran)` returns an `IUnitOfWork`. Use `uow.Orm` to run database operations in the supplied transaction. The caller commits or rolls back the database transaction.
 
 ```csharp
 using (var conn = new SqlConnection("..."))
@@ -40,17 +40,12 @@ using (var conn = new SqlConnection("..."))
         // 2. Wrap the existing transaction in a FreeSql unit of work.
         using (var uow = fsql.CreateUnitOfWork(tran))
         {
-            var repo = uow.GetRepository<MyEntity>();
-            repo.Insert(new MyEntity { Name = "FreeSql Insert" });
-
-            // You can also call the ORM directly through the unit of work.
             uow.Orm.Insert(new MyEntity { Name = "Direct Orm Insert" }).ExecuteAffrows();
 
+            // 3. Commit the database transaction, then notify FreeSql.
+            tran.Commit();
             uow.Commit();
         }
-
-        // 3. Commit the database transaction.
-        tran.Commit();
     }
 }
 ```

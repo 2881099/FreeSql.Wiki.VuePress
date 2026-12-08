@@ -62,6 +62,8 @@ export const zhSidebarConfig = sidebar({
         "freesql-provider-firebird",
         "freesql-provider-duckdb",
         "freesql-provider-tdengine",
+        "freesql-provider-iotdb",
+        "freesql-provider-sonnetdb",
       ],
     },
     "expression-function",

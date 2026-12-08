@@ -52,6 +52,8 @@ Install-Package FreeSql.Provider.Sqlite
 | FreeSql.Provider.Xugu                                                 | 基于 虚谷数据库                                                                                                                                                        |
 | [FreeSql.Provider.Odbc](freesql-provider-odbc.md)                     | 基于 ODBC                                                                                                                                                              |
 | [FreeSql.Provider.Custom](freesql-provider-custom.md)                 | 自定义适配<br>_SqlServer2000, PolarDB, KunDB, 阿里(OceanBase), 华为(OpenGuass), 其它国产数据库 等等_                                                                      |
+| [FreeSql.Provider.IoTDB](freesql-provider-iotdb.md) | Apache IoTDB 2.x 时序数据库。 |
+| [FreeSql.Provider.SonnetDB](freesql-provider-sonnetdb.md) | SonnetDB 5.0，支持关系表和时序测量。 |
 
 ## 创建实体
 

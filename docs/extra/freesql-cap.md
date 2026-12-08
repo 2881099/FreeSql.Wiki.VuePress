@@ -60,14 +60,16 @@ dotnet add package DotNetCore.CAP.Dashboard
         x.UseInMemoryMessageQueue();
         x.UseMySql(opt=>{
             //MySqlOptions
-            opt.ConnectionString = mysqlSelection.Value
+            opt.ConnectionString = mysqlSelection.Value;
         });
         // x.UseXXX ...
          x.UseDashboard();
     });
 ```
 
-默认情况下，你可以访问 <http://localhost:xxx/cap> 这个地址打开Dashboard。
+默认情况下，可通过 `http://localhost:<port>/cap` 访问 Dashboard，其中 `port` 为应用端口。
+
+使用 `FreeSql.DbContext` 3.5.312 时，参阅[旧版包的管理器注册方式](../guide/unitofwork-manager.md#旧版包的仓储注册)。
 
 ## 方式一
 
@@ -202,6 +204,7 @@ public static class Extensions
             };
             return publisher.Transaction.Value = transaction;
       }
+}
 ```
 
 使用方式：

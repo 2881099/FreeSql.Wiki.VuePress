@@ -44,43 +44,43 @@ List<Topic> t4 = fsql.Select<Topic>().LeftJoin(a => a.Category.Id == a.CategoryI
 List<int> t5 = fsql.Select<Topic>().ToList(a => a.Id);
 
 //返回匿名类
-List<匿名类> t6 = fsql.Select<Topic>().ToList(a => new { a.Id, a.Title });
+var t6 = fsql.Select<Topic>().ToList(a => new { a.Id, a.Title });
 
 //返回元组
 List<(int, string)> t7 = fsql.Select<Topic>().ToList<(int, string)>("id, title");
 
 //返回导航属性
-List<匿名类> t8 = fsql.Select<Topic>().ToList(a => new
+var t8 = fsql.Select<Topic>().ToList(a => new
 {
     a.Id, a.Title,
     a.Category //导航属性
 });
 
 //返回SQL字段
-List<匿名类> t9 = fsql.Select<Topic>().ToList(a => new
+var t9 = fsql.Select<Topic>().ToList(a => new
 {
     cstitle = "substr(a.title, 0, 2)", //将 substr(a.title, 0, 2) 作为查询字段
     csnow = Convert.ToDateTime("now()"), //将 now() 作为查询字段
 });
 
 //返回子查询的字段
-List<匿名类> t10 = fsql.Select<Topic>().ToList(a => new
+var t10 = fsql.Select<Topic>().ToList(a => new
 {
     a.Id,
     count = fsql.Select<T2>().Count(),
     max = fsql.Select<T2>().Max(b => b.Id),
     min = fsql.Select<T2>().Min(b => b.Id),
-    name = fsql.Select<2>().First(b => b.name)
+    name = fsql.Select<T2>().First(b => b.name)
 });
 
 //返回子查询集合 v3.2.650+ 以下最多执行3次 SQL
-List<匿名类> t11 = fsql.Select<Topic>().ToList(a => new
+var t11 = fsql.Select<Topic>().ToList(a => new
 {
     a.Id,
     list1 = fsql.Select<T2>().ToList(),
     list2 = fsql.Select<T2>().Where(b => b.TopicId == a.Id).ToList()
 });
-List<匿名类> t12 = fsql.Select<Topic>()
+var t12 = fsql.Select<Topic>()
     .GroupBy(a => new { a.Author })
     .WithTempQuery(a => new { Author = a.Key.Author, Count = a.Count() })
     .ToList(a => new
@@ -163,6 +163,21 @@ await foreach (var items in asyncEnum)
     foreach (var item in items)
         Console.WriteLine(item.Nickname);
 }
+```
+
+`ToChunkAsync` 可同时指定投影、批大小、异步回调和取消令牌。要一次读取为字典，可用 `ToDictionaryAsync` 分别指定键和值。
+
+```csharp
+var nicknamesById = await fsql.Select<Song>()
+    .ToDictionaryAsync(song => song.Id, song => song.Nickname, cancellationToken);
+
+await fsql.Select<Song>().OrderBy(song => song.Id)
+    .ToChunkAsync(song => song.Id, 100, batch =>
+    {
+        foreach (var id in batch.Object)
+            Console.WriteLine(id);
+        return Task.CompletedTask;
+    }, cancellationToken);
 ```
 
 ## 9、ToSql

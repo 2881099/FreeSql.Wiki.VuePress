@@ -58,6 +58,17 @@ app.Use(async (context, next) =>
 app.Run();
 ```
 
+### Legacy package registration
+
+In `FreeSql.DbContext` 3.5.312, built-in repositories bind to the concrete `UnitOfWorkManager`. For that version, replace the manager registration above with these two lines so the repositories and services that inject the interface resolve the same scoped instance.
+
+```csharp
+builder.Services.AddScoped<UnitOfWorkManager>();
+builder.Services.AddScoped<IUnitOfWorkManager>(sp => sp.GetRequiredService<UnitOfWorkManager>());
+```
+
+Apply the same mapping for `UnitOfWorkManager<TMark>` and `IUnitOfWorkManager<TMark>` when using a marker type.
+
 ## Step 2: Introduce Dynamic Proxy Library
 
 > Rougamo: https://github.com/inversionhourglass/Rougamo
@@ -164,6 +175,19 @@ using (var songRepository = fsql.GetRepository<Song, int>())
 
 ---
 
+## Marked managers for multiple databases
+
+Register each marker’s FreeSql instance and manager together. Use the marked repository to bind it to the matching manager. `AddFreeRepository()` registers the unmarked default repositories.
+
+```csharp
+// reportingFsql is the IFreeSql<ReportingDatabase> instance from Build<ReportingDatabase>().
+builder.Services.AddSingleton<IFreeSql<ReportingDatabase>>(reportingFsql);
+builder.Services.AddScoped<IUnitOfWorkManager<ReportingDatabase>, UnitOfWorkManager<ReportingDatabase>>();
+builder.Services.AddScoped<DefaultRepository<Song, int, ReportingDatabase>>();
+```
+
+`ReportingDatabase` is an application-defined marker type. Inject `IUnitOfWorkManager<ReportingDatabase>` alongside the marked repository to share its transaction.
+
 ## Extension: Multi-Database
 
 FreeSql.Cloud provides [cross-database access](sharding.md#db-sharding-freesql-cloud). This section explains how to integrate FreeSql.Cloud with UowManager for multi-database scenarios.
@@ -175,7 +199,7 @@ FreeSql.Cloud provides [cross-database access](sharding.md#db-sharding-freesql-c
 Define FreeSqlCloud object using `DbEnum` as follows:
 
 ```csharp
-public enum DbEnum { db1, db2 }
+public enum DbEnum { db1, db2, db3 }
 public class FreeSqlCloud : FreeSqlCloud<DbEnum> // Change DbEnum to string for multi-tenant management
 {
     public FreeSqlCloud() : base(null) { }
@@ -194,9 +218,9 @@ class UserRepository : RepositoryCloud<User>, IBaseRepository<User>
 class UserService : IUserService
 {
     readonly IBaseRepository<User> m_repo1;
-    readonly BaseRepository<User> m_repo2;
+    readonly RepositoryCloud<User> m_repo2;
     readonly UserRepository m_repo3;
-    public UserService(IBaseRepository<User> repo1, BaseRepository<User> repo2, UserRepository repo3)
+    public UserService(IBaseRepository<User> repo1, RepositoryCloud<User> repo2, UserRepository repo3)
     {
         m_repo1 = repo1; // db1
         m_repo2 = repo2; // db1
@@ -217,11 +241,12 @@ Assume that `IBaseRepository<T>` defaults to `db1` for repository implementation
 public void ConfigureServices(IServiceCollection services)
 {
     services.AddSingleton<FreeSqlCloud>();
-    services.AddSingleton(r => r.GetService<FreeSqlCloud>().Use(DbEnum.db1)); // Inject IFreeSql
+    services.AddSingleton<IFreeSql>(sp => sp.GetRequiredService<FreeSqlCloud>().Use(DbEnum.db1)); // Inject IFreeSql
     services.AddScoped<UnitOfWorkManagerCloud>();
+    services.AddScoped(typeof(RepositoryCloud<>));
 
     services.AddScoped(typeof(IBaseRepository<>), typeof(RepositoryCloud<>)); // default: db1
-    foreach (var repositoryType in typeof(User).Assembly.GetTypes().Where(a => a.IsAbstract == false && typeof(IBaseRepository).IsAssignableFrom(a)))
+    foreach (var repositoryType in typeof(User).Assembly.GetTypes().Where(a => !a.IsAbstract && !a.ContainsGenericParameters && typeof(IBaseRepository).IsAssignableFrom(a)))
         services.AddScoped(repositoryType);
 }
 ```
@@ -229,16 +254,16 @@ public void ConfigureServices(IServiceCollection services)
 `UnitOfWorkManagerCloud`, `RepositoryCloud`, and `TransactionalAttribute` are the components we need to implement:
 
 ```csharp
-class UnitOfWorkManagerCloud
+class UnitOfWorkManagerCloud : IDisposable
 {
-    readonly Dictionary<string, UnitOfWorkManager> m_managers = new Dictionary<string, UnitOfWorkManager>();
+    readonly Dictionary<DbEnum, IUnitOfWorkManager> m_managers = new Dictionary<DbEnum, IUnitOfWorkManager>();
     readonly FreeSqlCloud m_cloud;
     public UnitOfWorkManagerCloud(FreeSqlCloud cloud)
     {
         m_cloud = cloud;
     }
 
-    public UnitOfWorkManager GetUnitOfWorkManager(string db)
+    public IUnitOfWorkManager GetUnitOfWorkManager(DbEnum db)
     {
         if (m_managers.TryGetValue(db, out var uowm) == false)
             m_managers.Add(db, uowm = new UnitOfWorkManager(m_cloud.Use(db)));
@@ -251,7 +276,7 @@ class UnitOfWorkManagerCloud
         m_managers.Clear();
     }
 
-    public IUnitOfWork Begin(string db, Propagation propagation = Propagation.Required, IsolationLevel? isolationLevel = null)
+    public IUnitOfWork Begin(DbEnum db, Propagation propagation = Propagation.Required, IsolationLevel? isolationLevel = null)
     {
         return GetUnitOfWorkManager(db).Begin(propagation, isolationLevel);
     }
@@ -260,8 +285,8 @@ class UnitOfWorkManagerCloud
 class RepositoryCloud<T> : BaseRepository<T, int> where T : class
 {
     public RepositoryCloud(UnitOfWorkManagerCloud uomw) : this(DbEnum.db1, uomw) { } //DI
-    public RepositoryCloud(DbEnum db, UnitOfWorkManagerCloud uomw) : this(uomw.GetUnitOfWorkManager(db.ToString())) { }
-    RepositoryCloud(UnitOfWorkManager uomw) : base(uomw.Orm)
+    public RepositoryCloud(DbEnum db, UnitOfWorkManagerCloud uomw) : this(uomw.GetUnitOfWorkManager(db)) { }
+    RepositoryCloud(IUnitOfWorkManager uomw) : base(uomw.Orm)
     {
         uomw.Binding(this);
     }
@@ -286,7 +311,7 @@ public class TransactionalAttribute : Rougamo.MoAttribute
     IUnitOfWork _uow;
     public override void OnEntry(MethodContext context)
     {
-        var uowManager = m_ServiceProvider.Value.GetService<UnitOfWorkManagerCloud>();
+        var uowManager = m_ServiceProvider.Value.GetRequiredService<UnitOfWorkManagerCloud>();
         _uow = uowManager.Begin(m_db, this.Propagation, this.m_IsolationLevel);
     }
     public override void OnExit(MethodContext context)

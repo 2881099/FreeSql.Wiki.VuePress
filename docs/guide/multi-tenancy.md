@@ -57,7 +57,7 @@ fsql.Aop.AuditValue += (_, e) =>
 {
     if (TenantManager.Current > 0 && e.Property.PropertyType == typeof(int) && e.Property.Name == "TenantId")
     {
-        e.Value = TenantManager.Current
+        e.Value = TenantManager.Current;
     }
 };
 ```

@@ -76,17 +76,16 @@ You can write a custom adapter for additional databases such as SQL Server 2000 
 Derive from `FreeSql.Custom.CustomAdapter` and override the members needed by your database. The default adapter uses SQL Server syntax and type mappings. See [CustomAdapter.cs](https://github.com/2881099/FreeSql/blob/master/Providers/FreeSql.Provider.Custom/CustomAdapter.cs) for the implementation.
 
 ```csharp
+var fsql = new FreeSqlBuilder()
+    .UseConnectionFactory(DataType.Custom, () => new SqlConnection("Data Source=..."))
+    .Build();
+fsql.SetCustomAdapter(new Mssql2000Adapter());
+
 class Mssql2000Adapter : FreeSql.Custom.CustomAdapter
 {
     public override string InsertAfterGetIdentitySql => "SELECT SCOPE_IDENTITY()";
     // Override other settings as needed.
 }
-
-static IFreeSql fsql = new FreeSqlBuilder()
-    .UseConnectionFactory(DataType.Custom, () => new SqlConnection(@"Data Source=..."))
-    .Build(); // Keep this instance as a singleton.
-
-fsql.SetCustomAdapter(new Mssql2000Adapter());
 ```
 
 Call `SetCustomAdapter` on the `IFreeSql` instance returned by `FreeSqlBuilder.Build()` to activate the adapter.

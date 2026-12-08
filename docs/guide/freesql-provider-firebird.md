@@ -30,7 +30,7 @@ Install-Package FreeSql.Provider.Firebird
 
 ```csharp
 static IFreeSql fsql = new FreeSql.FreeSqlBuilder()
-    .UseConnectionString(FreeSql.DataType.Firebird, "database=localhost:D:\fbdata\EXAMPLES.fdb;user=sysdba;password=123456")
+    .UseConnectionString(FreeSql.DataType.Firebird, @"database=localhost:D:\fbdata\EXAMPLES.fdb;user=sysdba;password=123456")
     .UseMonitorCommand(cmd => Console.WriteLine($"Sql：{cmd.CommandText}"))
     .UseAutoSyncStructure(true) //自动创建表
     .Build();

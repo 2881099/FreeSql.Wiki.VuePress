@@ -2,9 +2,13 @@
 
 The IFreeSql base layer implements global filter functionality for `Select/Update/Delete`, which appends these settings to the SQL WHERE clauses executed.
 
+Declare `TenantId` as a static property on the class that registers the filters so request middleware can set `TenantId.Value`.
+
 ```csharp
 public static AsyncLocal<int> TenantId { get; set; } = new AsyncLocal<int>();
+```
 
+```csharp
 fsql.GlobalFilter
     .Apply<ITenant>("test1", a => a.TenantId == TenantId.Value)
     .Apply<AuthorTest>("test2", a => a.Name == "11")
@@ -12,10 +16,10 @@ fsql.GlobalFilter
     .ApplyOnly<AuthorTest>("test3", a => a.Name == "11")
     // ApplyOnly sets filters for a specific type only
 
-    .ApplyIf<TestAddEnum>("test4", () => TenantId.Value != 0, a => a.Id == TenantId.Value);
-    // ApplyIf filters apply only if the delegate's return value (second parameter) is true
+    .ApplyIf<TestAddEnum>("test4", () => TenantId.Value != 0, a => a.Id == TenantId.Value)
+    .ApplyOnlyIf<AuthorTest>("test6", () => TenantId.Value != 0, a => a.Name == "11")
 
-    .Apply<ITenant>("test5", a => a.TenantId == TenantId.Value, before: true)
+    .Apply<ITenant>("test5", a => a.TenantId == TenantId.Value, before: true);
     // v3.2.700 added before to place the condition at the beginning of the WHERE clause
 ```
 
@@ -25,6 +29,8 @@ The `Apply` generic parameter can be set to any type, and filtering will be atte
 - For failed matches, the type will be marked to prevent future matches, avoiding performance loss.
 
 `ApplyOnly` specifies that the filter should only apply to a particular type.
+
+`ApplyOnlyIf` also evaluates an enablement condition. Use `Remove(name)` to unregister a filter, `GetFilters()` to inspect active filters, and `GetAllFilters()` to inspect all registered filters.
 
 ## How to Disable?
 

@@ -18,7 +18,7 @@ class Topic
 ## 1. Dynamic Conditions
 
 ```csharp
-fsql.Update<Topic>(object dywhere)
+var update = fsql.Update<Topic>(new { Id = 1 });
 ```
 
 `dywhere` can be:
@@ -154,7 +154,7 @@ fsql.Update<Topic>()
 // WHERE (`Id` IN (1,2,3,4,5,6,7,8,9,10))
 ```
 
-> Specifying `Set` columns for updates will make `SetSource` invalid.
+> `Set` specifies the columns to update. `SetSource` still supplies the primary keys used to match rows.
 
 > `SetSource` relies on entity's `IsPrimary` attribute by default; for temporary primary keys, use `SetSource(items, a => a.Code)`.
 
@@ -164,6 +164,15 @@ fsql.Update<Topic>()
 - Solution: `[Column(DbType = "varchar2", StringLength = 255)]`
 
 ## 6. SetDto
+
+`SetDtoIgnore` skips DTO or dictionary fields based on their values. `SetIf` adds a column assignment when its condition is `true`.
+
+```csharp
+var affectedRows = fsql.Update<Topic>(1)
+    .SetDtoIgnore(new { Title = newTitle }, value => value == null)
+    .SetIf(updateClicks, a => a.Clicks, newClicks)
+    .ExecuteAffrows();
+```
 
 ```csharp
 fsql.Update<T>()

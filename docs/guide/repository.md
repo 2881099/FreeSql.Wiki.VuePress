@@ -64,7 +64,7 @@ public SongsController(IBaseRepository<Song> songRepository)
 
 ```csharp
 //先看入门文档注入 IFreeSql
-services.AddFreeRepository(typeof(SongRepository).Assembly); //如果没有继承的仓储，第二个参数不用传
+services.AddFreeRepository(typeof(SongRepository).Assembly); //无需扫描自定义仓储时可省略程序集
 
 //使用继承的仓储
 public SongsController(SongRepository repo1, TopicRepository repo2)
@@ -170,7 +170,7 @@ class MyRepository<TEntity, TKey> : BaseRepository<TEntity, TKey> where TEntity 
 {
     public MyRepository(IFreeSql fsql, MyRepositoryOptions options) : base(fsql)
     {
-        if (options?.AuditValue != null) DbContextOptions.AuditValue += (_, e) => options.AuditValue(e);
+        if (options?.AuditValue != null) DbContextOptions.AuditValue += e => options.AuditValue(e);
     }
 }
 class MyRepository<TEntity> : MyRepository<TEntity, long> where TEntity : class

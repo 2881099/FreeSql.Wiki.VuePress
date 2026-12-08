@@ -170,7 +170,7 @@ class MyRepository<TEntity, TKey> : BaseRepository<TEntity, TKey> where TEntity 
 {
     public MyRepository(IFreeSql fsql, MyRepositoryOptions options) : base(fsql)
     {
-        if (options?.AuditValue != null) DbContextOptions.AuditValue += (_, e) => options.AuditValue(e);
+        if (options?.AuditValue != null) DbContextOptions.AuditValue += e => options.AuditValue(e);
     }
 }
 class MyRepository<TEntity> : MyRepository<TEntity, long> where TEntity : class

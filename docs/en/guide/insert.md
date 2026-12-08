@@ -72,6 +72,15 @@ When inserting a large amount of data, the internal operations are split into ba
 
 You can also set appropriate values through `BatchOptions`. When no external transaction is provided, an internal transaction is opened to ensure insert integrity.
 
+Use `BatchProgress` to inspect each batch. `Current` and `Total` are the current batch number and total batch count, and `Data` contains the entities in the current batch.
+
+```csharp
+var affectedRows = await fsql.Insert(items)
+    .BatchOptions(valuesLimit: 100, parameterLimit: 1000)
+    .BatchProgress(batch => Console.WriteLine($"{batch.Current}/{batch.Total}"))
+    .ExecuteAffrowsAsync(cancellationToken);
+```
+
 ## 4. High-Performance BulkCopy
 
 | Package                         | Extension Method      | Description |

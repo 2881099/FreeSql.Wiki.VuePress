@@ -195,7 +195,7 @@ DTO 查询只映射默认字段（普通属性），映射对象请使用：
 
 ```csharp
 List<Category> t2 = fsql.Select<Category>.ToTreeList();
-List<Category> t3 = fsql.Select<Category>.Where(a => a.Name = "家电").AsTreeCte().ToTreeList();
+List<Category> t3 = fsql.Select<Category>().Where(a => a.Name == "家电").AsTreeCte().ToTreeList();
 //v1.6.0 AsTreeCte() 递归CTE查询 家电 下的所有子分类
 ```
 

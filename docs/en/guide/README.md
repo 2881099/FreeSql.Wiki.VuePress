@@ -52,6 +52,8 @@ Install-Package FreeSql.Provider.Sqlite
 | FreeSql.Provider.Xugu               | Based on Xugu Database                                                                                                                                                                                  |
 | [FreeSql.Provider.Odbc](../../guide/freesql-provider-odbc.md) | Uses ODBC. |
 | [FreeSql.Provider.Custom](freesql-provider-custom.md) | Custom adapters for SQL Server 2000, PolarDB, KunDB, Alibaba OceanBase, Huawei openGauss, and other databases. |
+| [FreeSql.Provider.IoTDB](freesql-provider-iotdb.md) | Apache IoTDB 2.x time-series database. |
+| [FreeSql.Provider.SonnetDB](freesql-provider-sonnetdb.md) | SonnetDB 5.0 relational tables and time-series measurements. |
 
 ## Create Entity
 

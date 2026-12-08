@@ -23,13 +23,11 @@ Install-Package FreeSql.DbContext
 ```csharp
 using (var uow = fsql.CreateUnitOfWork())
 {
-    await uow.Orm.Insert(item).ExecuteAffrowsAsync(); // uow.Orm API is the same as IFreeSql
-    await uow.Orm.Ado.ExecuteNoneQueryAsync(sql);
-
-    await fsql.Insert(item)... // Error, not within the same transaction
+    await uow.Orm.Insert(new Song { Title = "From Orm" }).ExecuteAffrowsAsync(); // uow.Orm API is the same as IFreeSql
+    await uow.Orm.Ado.ExecuteNonQueryAsync(sql);
 
     var repo = uow.GetRepository<Song>(); // Repository CRUD
-    await repo.InsertAsync(item);
+    await repo.InsertAsync(new Song { Title = "From repository" });
 
     uow.Commit();
 }
@@ -56,6 +54,8 @@ using (var uowManager = new UnitOfWorkManager(fsql))
 ## 2. Repository Transactions (Dependency Injection)
 
 This example uses ASP.NET Core on .NET 6 or later. For an older .NET Framework project, see the [synchronous transaction example](unitofwork-manager.md#older-net-framework-example).
+
+For `FreeSql.DbContext` 3.5.312, see the [legacy manager registration](unitofwork-manager.md#legacy-package-registration).
 
 See the [setup for `TransactionalAttribute`](unitofwork-manager.md#step-2-introduce-dynamic-proxy-library) for the attribute used in this example.
 
@@ -169,7 +169,7 @@ SELECT ... FROM [User] a With(UpdLock, RowLock, NoWait)
 
 ## 5. External Transactions
 
-Pass an existing `DbTransaction` to `fsql.CreateUnitOfWork(tran)` to share it with FreeSql. The repositories and `Orm` obtained from that unit of work use the supplied transaction. `uow.Commit()` only triggers FreeSql events. The caller commits the database transaction with `tran.Commit()`.
+`fsql.CreateUnitOfWork(tran)` returns an `IUnitOfWork`. Use `uow.Orm` to run database operations in the supplied transaction. The caller commits or rolls back the database transaction.
 
 ```csharp
 using (var conn = new SqlConnection("..."))
@@ -184,17 +184,12 @@ using (var conn = new SqlConnection("..."))
         // 2. Wrap the existing transaction in a FreeSql unit of work.
         using (var uow = fsql.CreateUnitOfWork(tran))
         {
-            var repo = uow.GetRepository<MyEntity>();
-            repo.Insert(new MyEntity { Name = "FreeSql Insert" });
-
-            // You can also call the ORM directly through the unit of work.
             uow.Orm.Insert(new MyEntity { Name = "Direct Orm Insert" }).ExecuteAffrows();
 
+            // 3. Commit the database transaction, then notify FreeSql.
+            tran.Commit();
             uow.Commit();
         }
-
-        // 3. Commit the database transaction.
-        tran.Commit();
     }
 }
 ```

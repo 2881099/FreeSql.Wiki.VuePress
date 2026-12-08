@@ -4,8 +4,8 @@
 
 ### 3.5.312
 
-- 添加 IoTDB 数据库提供程序，支持 ADO、CodeFirst、DbFirst 及增删改查；#2307
-- 添加 SonnetDB 数据库提供程序，支持 ADO、CodeFirst、DbFirst、CRUD、表达式及类型处理；#2234
+- 添加 [IoTDB 数据库提供程序](../guide/freesql-provider-iotdb.md)，支持 Tree 模型的 ADO、CodeFirst、DbFirst、插入、查询和带时间条件的删除；#2307
+- 添加 [SonnetDB 数据库提供程序](../guide/freesql-provider-sonnetdb.md)，支持 ADO、CodeFirst、DbFirst、CRUD、表达式及类型处理；#2234
 - 完善 SonnetDB 5.0 正式包和远程消费者兼容性，修复 DbFirst、时间参数及视图元数据处理；#2291
 - 添加 `SqlExt.InternalRawSql<T>`；#2284
 - 修复 PostgreSQL CodeFirst 生成带 schema 的 DDL 时未正确引用 schema；#2286

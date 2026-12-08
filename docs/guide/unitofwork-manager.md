@@ -58,6 +58,17 @@ app.Use(async (context, next) =>
 app.Run();
 ```
 
+### 旧版包的仓储注册
+
+在 `FreeSql.DbContext` 3.5.312 中，内置仓储通过具体的 `UnitOfWorkManager` 构造函数绑定事务。使用该版本时，将上例的管理器注册替换为以下两行，让仓储和注入接口的业务代码共用同一个 Scoped 实例。
+
+```csharp
+builder.Services.AddScoped<UnitOfWorkManager>();
+builder.Services.AddScoped<IUnitOfWorkManager>(sp => sp.GetRequiredService<UnitOfWorkManager>());
+```
+
+带标记的 `UnitOfWorkManager<TMark>` 和 `IUnitOfWorkManager<TMark>` 使用相同的映射方式。
+
 ## 第二步：引入动态代理库
 
 > 肉夹馍：https://github.com/inversionhourglass/Rougamo
@@ -164,6 +175,19 @@ using (var songRepository = fsql.GetRepository<Song, int>())
 
 ---
 
+## 多数据库的标记类型
+
+每个标记分别注册对应的 FreeSql 实例、工作单元管理器和仓储。`AddFreeRepository()` 注册的是无标记的默认仓储。
+
+```csharp
+// reportingFsql 是通过 Build<ReportingDatabase>() 创建的 IFreeSql<ReportingDatabase> 实例。
+builder.Services.AddSingleton<IFreeSql<ReportingDatabase>>(reportingFsql);
+builder.Services.AddScoped<IUnitOfWorkManager<ReportingDatabase>, UnitOfWorkManager<ReportingDatabase>>();
+builder.Services.AddScoped<DefaultRepository<Song, int, ReportingDatabase>>();
+```
+
+`ReportingDatabase` 是应用自定义的标记类型。注入同一标记的管理器接口和仓储，即可共享事务。
+
 ## 扩展：多库场景
 
 FreeSql.Cloud 提供了[跨数据库访问](sharding.md#%E3%80%90%E5%88%86%E5%BA%93%E3%80%91%E4%BD%BF%E7%94%A8-freesql-cloud)，本段内容讲解 FreeSql.Cloud 多库场景 + UowManager 的接入方法。
@@ -175,7 +199,7 @@ FreeSql.Cloud 提供了[跨数据库访问](sharding.md#%E3%80%90%E5%88%86%E5%BA
 以 DbEnum 为例定义 FreeSqlCloud 对象如下：
 
 ```csharp
-public enum DbEnum { db1, db2 }
+public enum DbEnum { db1, db2, db3 }
 public class FreeSqlCloud : FreeSqlCloud<DbEnum> //DbEnum 换成 string 就是多租户管理
 {
     public FreeSqlCloud() : base(null) { }
@@ -194,9 +218,9 @@ class UserRepository : RepositoryCloud<User>, IBaseRepository<User>
 class UserService : IUserService
 {
     readonly IBaseRepository<User> m_repo1;
-    readonly BaseRepository<User> m_repo2;
+    readonly RepositoryCloud<User> m_repo2;
     readonly UserRepository m_repo3;
-    public UserService(IBaseRepository<User> repo1, BaseRepository<User> repo2, UserRepository repo3)
+    public UserService(IBaseRepository<User> repo1, RepositoryCloud<User> repo2, UserRepository repo3)
     {
         m_repo1 = repo1; //db1
         m_repo2 = repo2; //db1
@@ -217,11 +241,12 @@ class UserService : IUserService
 public void ConfigureServices(IServiceCollection services)
 {
     services.AddSingleton<FreeSqlCloud>();
-    services.AddSingleton(r => r.GetService<FreeSqlCloud>().Use(DbEnum.db1)); //注入 IFreeSql
+    services.AddSingleton<IFreeSql>(sp => sp.GetRequiredService<FreeSqlCloud>().Use(DbEnum.db1)); //注入 IFreeSql
     services.AddScoped<UnitOfWorkManagerCloud>();
+    services.AddScoped(typeof(RepositoryCloud<>));
 
     services.AddScoped(typeof(IBaseRepository<>), typeof(RepositoryCloud<>)); //default: db1
-    foreach (var repositoryType in typeof(User).Assembly.GetTypes().Where(a => a.IsAbstract == false && typeof(IBaseRepository).IsAssignableFrom(a)))
+    foreach (var repositoryType in typeof(User).Assembly.GetTypes().Where(a => !a.IsAbstract && !a.ContainsGenericParameters && typeof(IBaseRepository).IsAssignableFrom(a)))
         services.AddScoped(repositoryType);
 }
 ```
@@ -229,16 +254,16 @@ public void ConfigureServices(IServiceCollection services)
 UnitOfWorkManagerCloud、RepositoryCloud、TransactionalAttribute 是我们需要实现的部分：
 
 ```csharp
-class UnitOfWorkManagerCloud
+class UnitOfWorkManagerCloud : IDisposable
 {
-    readonly Dictionary<string, UnitOfWorkManager> m_managers = new Dictionary<string, UnitOfWorkManager>();
+    readonly Dictionary<DbEnum, IUnitOfWorkManager> m_managers = new Dictionary<DbEnum, IUnitOfWorkManager>();
     readonly FreeSqlCloud m_cloud;
     public UnitOfWorkManagerCloud(FreeSqlCloud cloud)
     {
         m_cloud = cloud;
     }
 
-    public UnitOfWorkManager GetUnitOfWorkManager(string db)
+    public IUnitOfWorkManager GetUnitOfWorkManager(DbEnum db)
     {
         if (m_managers.TryGetValue(db, out var uowm) == false)
             m_managers.Add(db, uowm = new UnitOfWorkManager(m_cloud.Use(db)));
@@ -251,7 +276,7 @@ class UnitOfWorkManagerCloud
         m_managers.Clear();
     }
 
-    public IUnitOfWork Begin(string db, Propagation propagation = Propagation.Required, IsolationLevel? isolationLevel = null)
+    public IUnitOfWork Begin(DbEnum db, Propagation propagation = Propagation.Required, IsolationLevel? isolationLevel = null)
     {
         return GetUnitOfWorkManager(db).Begin(propagation, isolationLevel);
     }
@@ -260,8 +285,8 @@ class UnitOfWorkManagerCloud
 class RepositoryCloud<T> : BaseRepository<T, int> where T : class
 {
     public RepositoryCloud(UnitOfWorkManagerCloud uomw) : this(DbEnum.db1, uomw) { } //DI
-    public RepositoryCloud(DbEnum db, UnitOfWorkManagerCloud uomw) : this(uomw.GetUnitOfWorkManager(db.ToString())) { }
-    RepositoryCloud(UnitOfWorkManager uomw) : base(uomw.Orm)
+    public RepositoryCloud(DbEnum db, UnitOfWorkManagerCloud uomw) : this(uomw.GetUnitOfWorkManager(db)) { }
+    RepositoryCloud(IUnitOfWorkManager uomw) : base(uomw.Orm)
     {
         uomw.Binding(this);
     }
@@ -286,7 +311,7 @@ public class TransactionalAttribute : Rougamo.MoAttribute
     IUnitOfWork _uow;
     public override void OnEntry(MethodContext context)
     {
-        var uowManager = m_ServiceProvider.Value.GetService<UnitOfWorkManagerCloud>();
+        var uowManager = m_ServiceProvider.Value.GetRequiredService<UnitOfWorkManagerCloud>();
         _uow = uowManager.Begin(m_db, this.Propagation, this.m_IsolationLevel);
     }
     public override void OnExit(MethodContext context)

@@ -72,6 +72,15 @@ var t2 = fsql.Insert(items).ExecuteAffrows();
 
 也可以通过 BatchOptions 设置合适的值。当外部未提供事务时，内部自开事务，实现插入完整性。
 
+使用 `BatchProgress` 可以读取每批数据。`Current` 和 `Total` 分别表示当前批次和批次数，`Data` 为当前批次的实体。
+
+```csharp
+var affectedRows = await fsql.Insert(items)
+    .BatchOptions(valuesLimit: 100, parameterLimit: 1000)
+    .BatchProgress(batch => Console.WriteLine($"{batch.Current}/{batch.Total}"))
+    .ExecuteAffrowsAsync(cancellationToken);
+```
+
 ## 4、高性能 BulkCopy
 
 | 程序包                          | 扩展方法              | 说明     |

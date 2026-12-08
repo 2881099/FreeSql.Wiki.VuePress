@@ -11,8 +11,10 @@ await _freesql.Update<Roles>()
     .Set(x => x.IsDeleted, 1)
     .Where(x =>  x.TenantId == tenantId )
     .ExecuteAffrowsAsync();
+```
 
-update roles set is_deleted=1 where where tenant_id=1
+```sql
+UPDATE roles SET is_deleted = 1 WHERE tenant_id = 1;
 ```
 
 所以往往将 IFreesql 和 DbContext 并存，在使用时，根据场景使用这两种方式操作数据库。
